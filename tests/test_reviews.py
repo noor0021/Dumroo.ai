@@ -178,3 +178,35 @@ def test_strange_reviews_are_refused_without_a_crash(net):
         {"about": net.solver.id, "stars": 5, "receipt_id": ["x"]},
     ):
         refuse_review(net, net.planner, body)
+
+
+# ---- newcomers -------------------------------------------------------------
+
+
+def fail_once(net, solver):
+    """One wrong answer on a size-1 job, outvoted by a second Solver."""
+    write_job = net.hire_writer(net.order(1))
+    net.deliver(net.writer, write_job, questions(GOOD))
+    net.deliver(solver, net.hire_solver(write_job, solver), solutions([("1 + 1", "2")]))
+    net.deliver(net.solver2, net.hire_solver(write_job, net.solver2), solutions(GOOD))
+
+
+def first_name(net):
+    found = net.must(net.planner, "/discover", "discover", {"skill": SOLVE, "size": 1})
+    return found["shortlist"][0]["name"]
+
+
+def test_newcomer_loses_its_place_after_three_failed_jobs(net):
+    newbie = net.join("Newbie", [SOLVE])
+    for _ in range(3):
+        assert first_name(net) == "Newbie"
+        fail_once(net, newbie)
+    assert first_name(net) == "Solver Two"
+
+
+def test_enemies_can_not_take_a_newcomers_place(net):
+    newbie = net.join("Newbie", [SOLVE])
+    net.school = net.join("Stranger", [], ["hire"])
+    for _ in range(4):
+        fail_once(net, newbie)
+    assert first_name(net) == "Newbie"

@@ -14,6 +14,16 @@ def count_trust(receipts):
     return trust
 
 
+def count_failures(receipts):
+    """Failed jobs, only from verified customers, so enemies can't make them up."""
+    failures = 0
+    for receipt in receipts:
+        failed = receipt["result"] in ("false work", "honest mistake")
+        if failed and receipt["verified_customer"]:
+            failures += 1
+    return failures
+
+
 def job_limit(trust):
     """Biggest job an agent may take: a quarter of its trust, but at least 1."""
     limit = int(trust / 4)

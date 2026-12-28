@@ -9,6 +9,9 @@ import httpx
 from network.identity import Keys, sign_message
 
 
+HTTP = httpx.Client(timeout=10)  # one shared connection is much faster than many
+
+
 class Refused(Exception):
     """The network said no. The text says why."""
 
@@ -32,7 +35,7 @@ class Connection:
         """
         while True:
             message = sign_message(self.keys, action, body)
-            answer = httpx.post(self.url + path, json=message, timeout=10)
+            answer = HTTP.post(self.url + path, json=message)
             if answer.status_code != 503:
                 self.waiting = False
                 return read_answer(answer)
@@ -43,7 +46,7 @@ class Connection:
 
     def get(self, path):
         """Public pages need no signature."""
-        return read_answer(httpx.get(self.url + path, timeout=10))
+        return read_answer(HTTP.get(self.url + path))
 
     def say(self, text):
         print(f"[{self.name}]", text, flush=True)

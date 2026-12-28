@@ -3,6 +3,7 @@
 from network.trust import job_limit
 
 SHORTLIST_SIZE = 3
+NEWCOMER_CHANCES = 3  # after this many failed jobs you are not a newcomer any more
 
 
 def why_not(agent, trust, size, asker_id, avoid_owners):
@@ -33,12 +34,17 @@ def no_stars(agent_id):
     return 0
 
 
+def no_failures(agent_id, skill):
+    return 0
+
+
 def newcomers_first(agents):
     """Move new agents to the front, so they get a chance to earn trust."""
     newcomers = []
     others = []
     for agent in agents:
-        if job_limit(agent["trust"]) == 1:
+        still_new = agent["failed_jobs"] < NEWCOMER_CHANCES
+        if job_limit(agent["trust"]) == 1 and still_new:
             agent["reason"] = "newcomer, and size-1 jobs go to newcomers first"
             newcomers.append(agent)
         else:
@@ -47,7 +53,14 @@ def newcomers_first(agents):
 
 
 def find_partners(
-    agents, trust_of, asker_id, skill, size, avoid_owners=(), stars_of=no_stars
+    agents,
+    trust_of,
+    asker_id,
+    skill,
+    size,
+    avoid_owners=(),
+    stars_of=no_stars,
+    failures_of=no_failures,
 ):
     """Return the 3 best agents, and the reason each other agent was passed over."""
     suitable = []
@@ -65,6 +78,7 @@ def find_partners(
             "name": agent["name"],
             "trust": trust,
             "stars": stars_of(agent["agent_id"]),
+            "failed_jobs": failures_of(agent["agent_id"], skill),
             "looks_like": agent["looks_like"],
         }
         if problem:

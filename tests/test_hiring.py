@@ -133,3 +133,9 @@ def test_only_a_local_function_marks_a_customer_as_verified(net):
         assert "verif" not in route.path
     mark_verified(net.registry.db, net.school.id)
     assert is_verified(net.registry.db, net.school.id)
+
+
+def test_agent_can_not_be_hired_for_a_skill_it_does_not_have(net):
+    first = net.order(1)
+    body = {"skill": WRITE, "worker_id": net.solver.id, "parent_job": first["job_id"]}
+    assert "does not have the skill" in net.refused(net.planner, "/jobs/hire", "hire", body)

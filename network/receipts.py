@@ -26,6 +26,7 @@ class Receipts:
         self.db = db
         self.keys = network_keys
         self.clock = clock
+        self.already_checked = set()  # checking a signature is slow, so do it once
         self.db.execute(TABLE)
 
     def write(self, agent, skill, result, points=0, job=None, customer=None, verified=False):
@@ -75,8 +76,12 @@ class Receipts:
             receipt = json.loads(row["data"])
         except ValueError:
             return None
-        if not signature_ok(receipt, row["signature"], self.keys.public_key):
-            return None
+        # The set holds the exact text and signature, so a changed row is checked again
+        proof = (row["data"], row["signature"])
+        if proof not in self.already_checked:
+            if not signature_ok(receipt, row["signature"], self.keys.public_key):
+                return None
+            self.already_checked.add(proof)
         # A real receipt copied to another row must not count a second time
         for name in ("receipt_id", "agent", "skill"):
             if receipt[name] != row[name]:
@@ -109,6 +114,14 @@ class Receipts:
         for row in rows:
             skills.append(row["skill"])
         return skills
+
+    def of_job(self, job_id):
+        """The genuine receipts of one job. There is at most one."""
+        found = []
+        for receipt in self.all():
+            if receipt["job"] == job_id:
+                found.append(receipt)
+        return found
 
     def all(self):
         """Every genuine receipt, oldest first."""

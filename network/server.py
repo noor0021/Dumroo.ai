@@ -119,6 +119,7 @@ def create_app(registry=None, network_keys=None, token=None, show_diary=False):
             size,
             avoid_owners,
             reviews.stars_of,
+            reputation.failures_of,
         )
         diary.record(
             asker["agent_id"], "discover", {"skill": skill, "size": size, "found": found}
@@ -166,6 +167,10 @@ def create_app(registry=None, network_keys=None, token=None, show_diary=False):
     async def review(message: dict):
         agent = let_in(message, "review")
         return reviews.add(agent, message["body"])
+
+    @app.get("/receipts/{job_id}")
+    async def show_receipts(job_id: str):
+        return receipts.of_job(job_id)
 
     # ---- for humans -----------------------------------------------------
 

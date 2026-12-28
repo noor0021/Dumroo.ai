@@ -41,10 +41,10 @@ class Stage:
 
     # ---- before the start: things only this computer may do ------------------
 
-    def add_agent(self, name, skills, permissions, owner, past_jobs=0):
+    def add_agent(self, name, skills, permissions, owner, past_jobs=0, size=8):
         """Make a key and an owner-signed profile. Returns the agent's folder.
 
-        past_jobs gives it that many made-up receipts for jobs of size 8.
+        past_jobs gives it that many made-up receipts for passed jobs of this size.
         """
         folder = self.folder / name.replace(" ", "-")
         keys = Keys.load_or_create(folder / "agent.key")
@@ -52,8 +52,8 @@ class Stage:
         (folder / "profile.json").write_text(json.dumps(profile))
         if past_jobs > 0:
             for skill in skills:
-                self.receipts.add_made_up_history(keys.id, skill, past_jobs, 8)
-            print(f"  MADE-UP HISTORY for this demo: {name}, {past_jobs} past jobs of size 8")
+                self.receipts.add_made_up_history(keys.id, skill, past_jobs, size)
+            print(f"  MADE-UP HISTORY for this demo: {name}, {past_jobs} past jobs of size {size}")
         return folder
 
     def add_verified_school(self, name, owner):

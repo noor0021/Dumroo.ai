@@ -7,6 +7,8 @@ import pytest
 import attacks.bad_work
 import attacks.fake_reviews
 import attacks.impersonation
+import attacks.ring
+import attacks.sleeper
 import demos.stage
 from attacks.common import give_verdict
 
@@ -53,3 +55,18 @@ def test_bad_work_is_survived_and_the_worksheet_is_finished(capfd):
     assert "Shady: false work" in screen
     assert "Shady: trust 64 -> 32" in screen
     assert "---- The worksheet ----" in screen
+
+
+def test_ring_of_different_owners_earns_nothing(capfd, monkeypatch):
+    monkeypatch.setattr(attacks.ring, "FAKES", 20)  # the real command uses 100
+    assert attacks.ring.run(free_port()) is True
+    screen = capfd.readouterr().out
+    assert "60 jobs passed their check, and they paid 0 points in total" in screen
+    assert "Shady: trust 40 -> 40" in screen
+
+
+def test_sleeper_is_stopped_and_the_known_limit_is_shown(capfd):
+    assert attacks.sleeper.run(free_port()) is True
+    screen = capfd.readouterr().out
+    assert "bad jobs it was hired for: 3, with 8 wrong answers" in screen
+    assert "KNOWN LIMIT" in screen

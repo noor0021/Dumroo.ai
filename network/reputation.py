@@ -1,7 +1,7 @@
 """The rules for earning and losing trust."""
 
 from network.customers import is_verified
-from network.trust import PENALTIES, count_trust
+from network.trust import PENALTIES, count_failures, count_trust
 
 
 class Reputation:
@@ -14,6 +14,9 @@ class Reputation:
     def trust_of(self, agent_id, skill):
         """Trust is never stored. It is always counted again from the receipts."""
         return count_trust(self.receipts.of_agent(agent_id, skill))
+
+    def failures_of(self, agent_id, skill):
+        return count_failures(self.receipts.of_agent(agent_id, skill))
 
     def give_receipt(self, job, result, wrong):
         """Write the receipt of a checked job and show what it did to trust."""

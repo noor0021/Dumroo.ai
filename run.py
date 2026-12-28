@@ -5,6 +5,8 @@ import sys
 import attacks.bad_work
 import attacks.fake_reviews
 import attacks.impersonation
+import attacks.ring
+import attacks.sleeper
 import demos.control
 import demos.discover
 import demos.identity
@@ -25,6 +27,8 @@ COMMANDS = {
     "attack impersonation": attacks.impersonation.run,
     "attack fake-reviews": attacks.fake_reviews.run,
     "attack bad-work": attacks.bad_work.run,
+    "attack ring": attacks.ring.run,
+    "attack sleeper": attacks.sleeper.run,
     "identity": demos.identity.run,
     "discover": demos.discover.run,
     "server": server,

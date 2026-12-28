@@ -32,8 +32,7 @@ def print_worksheet(questions):
 
 def leave_review(connection, job):
     """Give the Planner 5 stars, using the receipt of this job as proof."""
-    for receipt in connection.get("/state")["receipts"]:
-        if receipt["job"] == job["job_id"]:
-            body = {"about": job["worker_id"], "stars": 5, "receipt_id": receipt["receipt_id"]}
-            connection.send("/reviews", "review", body)
-            connection.say("I gave the Planner 5 stars, with my receipt as proof")
+    for receipt in connection.get("/receipts/" + job["job_id"]):
+        body = {"about": job["worker_id"], "stars": 5, "receipt_id": receipt["receipt_id"]}
+        connection.send("/reviews", "review", body)
+        connection.say("I gave the Planner 5 stars, with my receipt as proof")
