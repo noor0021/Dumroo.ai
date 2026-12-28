@@ -11,7 +11,8 @@ from network.start import start
 
 def server():
     """Start the network at http://127.0.0.1:8000"""
-    start("receipts.db", 8000)
+    print("The network runs at http://127.0.0.1:8000 (Ctrl-C to close)")
+    start("receipts.db", 8000, "keys")
 
 
 COMMANDS = {

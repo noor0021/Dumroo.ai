@@ -6,8 +6,9 @@ import sys
 
 import pytest
 
+import demos.stage
 import demos.worksheet
-from demos.stage import Stage
+from demos.stage import Stage, find_agent
 
 
 def free_port():
@@ -17,8 +18,9 @@ def free_port():
 
 
 @pytest.fixture(autouse=True)
-def replay_mode(monkeypatch):
+def replay_mode(monkeypatch, tmp_path):
     monkeypatch.setenv("RECEIPTS_LLM", "replay")
+    monkeypatch.setattr(demos.stage, "KEYS_FOLDER", tmp_path / "keys")
 
 
 def test_demo_finishes_the_worksheet(capfd):
@@ -57,3 +59,10 @@ def test_record_without_settings_explains_what_is_missing(tmp_path):
         [sys.executable, "-c", code], capture_output=True, text=True, env={}, timeout=30
     )
     assert "LLM_BASE_URL is missing" in result.stderr
+
+
+def test_demo_shows_earned_trust(capfd):
+    demos.worksheet.run(free_port())
+    screen = capfd.readouterr().out
+    assert "trust 48 -> 56" in screen  # Asha and Chitra passed a job of size 8
+    assert "5 stars, with a receipt" in screen

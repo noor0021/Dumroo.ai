@@ -1,7 +1,12 @@
 """Demo: three agents finish one worksheet for a school."""
 
-from agents.school import get_questions, order_worksheet, print_worksheet
-from demos.stage import Stage
+from agents.school import (
+    get_questions,
+    leave_review,
+    order_worksheet,
+    print_worksheet,
+)
+from demos.stage import Stage, print_trust
 from network.identity import Keys
 from network.jobs import PLAN, SOLVE, WRITE
 
@@ -17,12 +22,12 @@ def add_cast(stage):
     owner_d = Keys(prefix="owner")
 
     school = stage.add_verified_school("Green Valley School", Keys(prefix="owner"))
-    plan = stage.add_agent("Pia", [PLAN], ["hire", "work"], owner_d, 40)
-    asha = stage.add_agent("Asha", [WRITE], ["work"], owner_a, 48)
-    bilal = stage.add_agent("Bilal", [WRITE], ["work"], owner_b, 40)
-    asha_solver = stage.add_agent("Asha Solver", [SOLVE], ["work"], owner_a, 60)
-    chitra = stage.add_agent("Chitra", [SOLVE], ["work"], owner_c, 44)
-    dev = stage.add_agent("Dev", [SOLVE], ["work"], owner_b, 36)
+    plan = stage.add_agent("Pia", [PLAN], ["hire", "work"], owner_d, 5)
+    asha = stage.add_agent("Asha", [WRITE], ["work"], owner_a, 6)
+    bilal = stage.add_agent("Bilal", [WRITE], ["work"], owner_b, 5)
+    asha_solver = stage.add_agent("Asha Solver", [SOLVE], ["work"], owner_a, 7)
+    chitra = stage.add_agent("Chitra", [SOLVE], ["work"], owner_c, 6)
+    dev = stage.add_agent("Dev", [SOLVE], ["work"], owner_b, 5)
     newbie = stage.add_agent("Newbie", [SOLVE], ["work"], owner_d)
 
     programs = [
@@ -49,14 +54,17 @@ def run(port=8000, when_finished=None):
         stage.wait_for_agents(len(programs) + 1)
         print(f"\n{len(programs)} agent programs are running, each with its own key.\n")
 
+        before = stage.read_state()
         job = order_worksheet(school, BRIEF, SIZE)
         questions = get_questions(school, job)
         if questions is None:
             print("\nThe worksheet was NOT finished.")
         else:
             print_worksheet(questions)
+            leave_review(school, job)
             if when_finished:
                 when_finished(stage)
+        print_trust(before, stage.read_state())
         return questions
     finally:
         stage.close()

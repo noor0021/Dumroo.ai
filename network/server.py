@@ -6,15 +6,14 @@ from fastapi.responses import JSONResponse
 from network.control import EventLog
 from network.discovery import find_partners
 from network.hiring import Hiring, check_size
-from network.identity import IdentityError
+from network.identity import IdentityError, Keys
 from network.jobs import Jobs
 from network.judge import Judge
+from network.receipts import Receipts
 from network.registry import NotAllowed, Registry
-
-
-def no_trust_yet(agent_id, skill):
-    """Everyone has 0 trust until receipts exist."""
-    return 0
+from network.reputation import Reputation
+from network.reviews import Reviews
+from network.state import build_state
 
 
 def read_search(body):
@@ -34,13 +33,19 @@ def read_search(body):
     return skill, size, avoid_owners
 
 
-def create_app(registry=None, trust_of=no_trust_yet, show_diary=False):
+def create_app(registry=None, network_keys=None, show_diary=False):
+    """Put all the parts together. network_keys sign the receipts."""
     if registry is None:
         registry = Registry("receipts.db")
+    if network_keys is None:
+        network_keys = Keys(prefix="network")
     diary = EventLog(registry.db, show=show_diary)
     jobs = Jobs(registry.db)
-    hiring = Hiring(registry, jobs, diary, trust_of)
-    judge = Judge(registry, jobs, hiring, diary)
+    receipts = Receipts(registry.db, network_keys, registry.clock)
+    reputation = Reputation(registry, jobs, receipts, diary)
+    hiring = Hiring(registry, jobs, diary, reputation.trust_of)
+    judge = Judge(jobs, hiring, reputation, diary)
+    reviews = Reviews(registry, jobs, receipts, reputation, diary, registry.clock)
     app = FastAPI(title="Receipts")
 
     def refuse(error, status):
@@ -86,7 +91,13 @@ def create_app(registry=None, trust_of=no_trust_yet, show_diary=False):
         skill, size, avoid_owners = read_search(message["body"])
 
         found = find_partners(
-            registry.all(), trust_of, asker["agent_id"], skill, size, avoid_owners
+            registry.all(),
+            reputation.trust_of,
+            asker["agent_id"],
+            skill,
+            size,
+            avoid_owners,
+            reviews.stars_of,
         )
         diary.record(
             asker["agent_id"], "discover", {"skill": skill, "size": size, "found": found}
@@ -130,7 +141,16 @@ def create_app(registry=None, trust_of=no_trust_yet, show_diary=False):
             raise HTTPException(404, "no such job")
         return jobs.public_view(job)
 
+    @app.post("/reviews")
+    async def review(message: dict):
+        agent = registry.authenticate(message, "review")
+        return reviews.add(agent, message["body"])
+
     # ---- what happened -----------------------------------------------------
+
+    @app.get("/state")
+    async def show_state():
+        return build_state(registry, jobs, receipts, reputation, reviews, diary)
 
     @app.get("/log")
     async def show_log():

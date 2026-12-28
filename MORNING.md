@@ -22,6 +22,15 @@ Raat ka kaam, step by step. Har command ka output asli hai.
 - `python run.py record` asli AI ke replies save karta hai. Maine ise ek nakli local model
   server ke saath test kiya. **Asli AI ke saath abhi test nahi hua**, kyunki key nahi hai.
 
+### Step C: receipts aur trust
+- `python run.py demo` ab trust bhi dikhata hai:
+  ```
+  [Network] checked Chitra's solve-fractions: passed, 0 wrong. Trust 48 -> 56
+  Pia          plan-worksheet   trust 40 -> 48, score 89 -> 91, active
+  ```
+- `pytest` -> `139 passed`.
+- Database me receipt badal do to signature fail hota hai aur wo receipt count nahi hoti.
+
 ## Kya nahi chalta, aur kya tumhe decide karna hai
 
 - Asli AI ke saath run: `.env` me LLM_BASE_URL, LLM_API_KEY, LLM_MODEL daalo aur
@@ -49,5 +58,14 @@ Raat ka kaam, step by step. Har command ka output asli hai.
   aata hai. Max 3 Writers, aur har Writer ke liye max 3 Solvers.
 - B: kharab shape wali delivery (jaise "3/4 kg") refuse hoti hai aur dobara bhej sakte ho.
   Log me jawab kabhi nahi likha jaata.
+- C: jis receipt ka signature fail ho, wo trust me count hi nahi hoti. Limit: agar koi
+  "false work" wali receipt delete kar de to pata nahi chalega.
+- C: tie todne ke liye sirf verified customer wale orders ke stars count hote hain. Bina
+  review wala agent 3 stars maana jaata hai, warna 1 star bhi "no review" se behtar hota.
+- C: owner apne hi agents ko review nahi kar sakta, receipt ho tab bhi.
+- C: fake reviews ki saza un sab skills par lagti hai jinki receipt hai. Trust ek hi baar
+  aadha hota hai, par har naya fake account turant suspend hota hai.
+- C: fake review ki saza tabhi milti hai jab owner same ho. Warna koi bhi dushman ko fasa
+  sakta tha.
 
 ## Files

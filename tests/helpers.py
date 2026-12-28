@@ -4,6 +4,7 @@ from fastapi.testclient import TestClient
 
 from network.identity import Keys, sign_message
 from network.jobs import PLAN, SOLVE, WRITE
+from network.receipts import Receipts
 from network.registry import Registry, sign_profile
 from network.server import create_app
 
@@ -12,12 +13,18 @@ class TestNetwork:
     __test__ = False  # this is a helper, not a test
 
     def __init__(self):
-        self.trust = {}  # (agent_id, skill) -> points
         self.registry = Registry()
-        self.client = TestClient(create_app(self.registry, self.trust_of))
+        network_keys = Keys(prefix="network")
+        self.receipts = Receipts(self.registry.db, network_keys)
+        self.client = TestClient(create_app(self.registry, network_keys))
 
-    def trust_of(self, agent_id, skill):
-        return self.trust.get((agent_id, skill), 0)
+    def trust_of(self, agent, skill):
+        """The trust everyone can see on /state."""
+        for shown in self.client.get("/state").json()["agents"]:
+            if shown["agent_id"] == agent.id:
+                for item in shown["skills"]:
+                    if item["skill"] == skill:
+                        return item["trust"]
 
     def join(self, name, skills, permissions=("work",), trust=0, owner=None):
         """Add an agent and return its keys."""
@@ -26,8 +33,9 @@ class TestNetwork:
         agent = Keys()
         profile = sign_profile(owner, agent.id, name, skills, permissions)
         self.must(agent, "/agents", "register", profile)
-        for skill in skills:
-            self.trust[(agent.id, skill)] = trust
+        if trust > 0:
+            for skill in skills:
+                self.receipts.add_made_up_history(agent.id, skill, 1, trust)
         return agent
 
     def send(self, agent, path, action, body):

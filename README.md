@@ -27,7 +27,7 @@ pytest                     # run the tests
 - [x] Step 1: profiles, keys and signed messages
 - [x] Step 2: discovery
 - [x] Step 3: three agents finish one worksheet
-- [ ] Step 4: receipts and trust
+- [x] Step 4: receipts and trust
 - [ ] Step 5: the three attacks
 - [ ] Step 6: human control and dashboard
 

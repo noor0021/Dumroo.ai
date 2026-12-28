@@ -22,8 +22,13 @@ def why_not(agent, trust, size, asker_id, avoid_owners):
     return None
 
 
-def get_points(agent):
-    return agent["trust"]
+def get_rank(agent):
+    """Trust comes first. Stars matter only when trust is equal."""
+    return (agent["trust"], agent["stars"])
+
+
+def no_stars(agent_id):
+    return 0
 
 
 def newcomers_first(agents):
@@ -39,7 +44,9 @@ def newcomers_first(agents):
     return newcomers + others
 
 
-def find_partners(agents, trust_of, asker_id, skill, size, avoid_owners=()):
+def find_partners(
+    agents, trust_of, asker_id, skill, size, avoid_owners=(), stars_of=no_stars
+):
     """Return the 3 best agents, and the reason each other agent was passed over."""
     suitable = []
     passed_over = []
@@ -55,6 +62,7 @@ def find_partners(agents, trust_of, asker_id, skill, size, avoid_owners=()):
             "agent_id": agent["agent_id"],
             "name": agent["name"],
             "trust": trust,
+            "stars": stars_of(agent["agent_id"]),
             "looks_like": agent["looks_like"],
         }
         if problem:
@@ -65,7 +73,7 @@ def find_partners(agents, trust_of, asker_id, skill, size, avoid_owners=()):
             suitable.append(result)
 
     # 2. Put the most trusted first
-    suitable.sort(key=get_points, reverse=True)
+    suitable.sort(key=get_rank, reverse=True)
     if size == 1:
         suitable = newcomers_first(suitable)
 

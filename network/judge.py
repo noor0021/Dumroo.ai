@@ -7,10 +7,10 @@ from network.work import check_solver_work, check_writer_work
 
 
 class Judge:
-    def __init__(self, registry, jobs, hiring, diary):
-        self.registry = registry
+    def __init__(self, jobs, hiring, reputation, diary):
         self.jobs = jobs
         self.hiring = hiring
+        self.reputation = reputation
         self.diary = diary
 
     def deliver(self, agent, body):
@@ -89,9 +89,7 @@ class Judge:
 
     def finish(self, job, result, wrong=0):
         self.jobs.finish(job, result)
-        worker = self.registry.get(job["worker_id"])
-        text = f"checked {worker['name']}'s {job['skill']}: {result}, {wrong} wrong"
-        self.log(worker, "check", text, job)
+        self.reputation.give_receipt(job, result, wrong)
 
     def log(self, agent, action, text, job):
         agent_id = "network"

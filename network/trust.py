@@ -1,4 +1,17 @@
-"""What an agent's trust allows it to do."""
+"""How trust is counted, and what it allows. Only plain sums, no database."""
+
+PENALTIES = ("false work", "fake reviews")  # each of these cuts trust in half
+
+
+def count_trust(receipts):
+    """Go through the receipts in order: good work adds points, cheating halves."""
+    trust = 0
+    for receipt in receipts:
+        if receipt["result"] in PENALTIES:
+            trust = trust / 2
+        else:
+            trust = trust + receipt["points"]
+    return trust
 
 
 def job_limit(trust):
@@ -9,21 +22,8 @@ def job_limit(trust):
     return limit
 
 
-# ---- made-up trust, only until receipts exist ------------------------------
-
-
-def save_made_up_trust(db, agent_id, skill, points):
-    db.execute("CREATE TABLE IF NOT EXISTS made_up_trust (agent_id, skill, points)")
-    db.execute("INSERT INTO made_up_trust VALUES (?, ?, ?)", (agent_id, skill, points))
-    db.commit()
-
-
-def read_made_up_trust(db, agent_id, skill):
-    db.execute("CREATE TABLE IF NOT EXISTS made_up_trust (agent_id, skill, points)")
-    row = db.execute(
-        "SELECT points FROM made_up_trust WHERE agent_id = ? AND skill = ?",
-        (agent_id, skill),
-    ).fetchone()
-    if row is None:
+def get_score(trust, suspended):
+    """The score people see, from 0 to 100. Early trust counts most."""
+    if suspended:
         return 0
-    return row["points"]
+    return round(100 * trust / (trust + 5))

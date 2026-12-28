@@ -28,3 +28,12 @@ def print_worksheet(questions):
         item = questions[number]
         print(f"{number + 1}. {item['question']}")
         print(f"   sum: {item['sum']}   answer: {item['answer']}")
+
+
+def leave_review(connection, job):
+    """Give the Planner 5 stars, using the receipt of this job as proof."""
+    for receipt in connection.get("/state")["receipts"]:
+        if receipt["job"] == job["job_id"]:
+            body = {"about": job["worker_id"], "stars": 5, "receipt_id": receipt["receipt_id"]}
+            connection.send("/reviews", "review", body)
+            connection.say("I gave the Planner 5 stars, with my receipt as proof")

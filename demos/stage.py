@@ -17,10 +17,11 @@ import llm
 from agents.client import Connection
 from network.customers import mark_verified
 from network.identity import Keys
+from network.receipts import Receipts
 from network.registry import Registry, sign_profile
-from network.trust import save_made_up_trust
 
 ROOT = Path(__file__).parent.parent
+KEYS_FOLDER = ROOT / "keys"  # never in git
 
 
 class Stage:
@@ -34,21 +35,26 @@ class Stage:
             sys.exit(f"Port {port} is busy. Close the other network first.")
         self.folder = Path(tempfile.mkdtemp(prefix="receipts-"))
         self.registry = Registry(str(self.folder / "network.db"))
+        network_keys = Keys.load_or_create(KEYS_FOLDER / "network.key", "network")
+        self.receipts = Receipts(self.registry.db, network_keys)
         signal.signal(signal.SIGTERM, stop_nicely)  # so close() also runs after a kill
         print(llm.describe_mode())
 
     # ---- before the start: things only this computer may do ------------------
 
-    def add_agent(self, name, skills, permissions, owner, trust=0):
-        """Make a key and an owner-signed profile. Returns the agent's folder."""
+    def add_agent(self, name, skills, permissions, owner, past_jobs=0):
+        """Make a key and an owner-signed profile. Returns the agent's folder.
+
+        past_jobs gives it that many made-up receipts for jobs of size 8.
+        """
         folder = self.folder / name.replace(" ", "-")
         keys = Keys.load_or_create(folder / "agent.key")
         profile = sign_profile(owner, keys.id, name, skills, permissions)
         (folder / "profile.json").write_text(json.dumps(profile))
-        if trust > 0:
+        if past_jobs > 0:
             for skill in skills:
-                save_made_up_trust(self.registry.db, keys.id, skill, trust)
-            print(f"  MADE-UP HISTORY for this demo: {name} starts with trust {trust}")
+                self.receipts.add_made_up_history(keys.id, skill, past_jobs, 8)
+            print(f"  MADE-UP HISTORY for this demo: {name}, {past_jobs} past jobs of size 8")
         return folder
 
     def add_verified_school(self, name, owner):
@@ -77,7 +83,7 @@ class Stage:
 
     def start_network(self):
         network = self.start_program(
-            "network.start", self.folder / "network.db", self.port
+            "network.start", self.folder / "network.db", self.port, KEYS_FOLDER
         )
         give_up_at = time.time() + 20
         while time.time() < give_up_at:
@@ -96,6 +102,10 @@ class Stage:
                 return
             time.sleep(0.05)
         raise RuntimeError("not every agent joined")
+
+    def read_state(self):
+        """Ask the running network for its public state."""
+        return httpx.get(self.url + "/state", timeout=10).json()
 
     def close(self):
         """Stop the agents first and the network last, then delete the folder."""
@@ -121,3 +131,27 @@ def port_is_busy(port):
 
 def stop_nicely(number, frame):
     sys.exit("Stopped.")
+
+
+# ---- showing trust ---------------------------------------------------------
+
+
+def find_agent(state, name):
+    for agent in state["agents"]:
+        if agent["name"] == name:
+            return agent
+    raise ValueError(f"no agent called {name}")
+
+
+def print_trust(before, after):
+    """Show how trust and score changed. Both are states read from the network."""
+    print("\n---- Trust, counted from signed receipts ----")
+    for old in before["agents"]:
+        new = find_agent(after, old["name"])
+        for number in range(len(old["skills"])):
+            was, now = old["skills"][number], new["skills"][number]
+            print(
+                f"  {old['name']:12} {was['skill']:16}"
+                f" trust {was['trust']:g} -> {now['trust']:g},"
+                f" score {was['score']} -> {now['score']}, {new['status']}"
+            )
