@@ -2,20 +2,29 @@
 // Names come from agents, so text always goes in with textContent, never as HTML.
 
 const TOKEN = document.querySelector('meta[name="page-token"]').content;
-const COLUMNS = ["customer", "plan-worksheet", "write-questions", "solve-fractions"];
-const JOB_WORDS = {
-  "plan-worksheet": "Plans worksheets",
-  "write-questions": "Writes questions",
-  "solve-fractions": "Solves fractions",
+const COLUMNS = {
+  "customer": ["Customer", "Orders the work. A person has verified it."],
+  "plan-worksheet": ["Planner", "Hires the others."],
+  "write-questions": ["Writers", "Write the questions and their own answers."],
+  "solve-fractions": ["Solvers", "See only the questions, never the answers."],
 };
-const OWNER_COLOURS = ["#2f6db3", "#d98a00", "#7b4aa8", "#00857c", "#b8487a", "#5c6b2f"];
+const SKILL_WORDS = {
+  "plan-worksheet": "worksheet planning",
+  "write-questions": "question writing",
+  "solve-fractions": "fraction solving",
+};
+const OWNER_COLOURS = ["#2f6db3", "#9a5a00", "#7b4aa8", "#00776e", "#b03f75", "#5c6b2f"];
+const MIDDLE = 29; // from the top of a card to its middle, where lines start and end
 const MANY = 8; // from here on, "Fan 0", "Fan 1"... are drawn as one card
 
 let runNumber = null;
 let shownLines = 0;
+let lastSpeaker = "";
 let shownReceipts = new Set();
+let lastPicture = "";
 let finished = false;
 let stopped = false;
+let problem = ""; // why the last button press was refused
 let followDiary = true; // false while a person has scrolled up to read
 
 const get = (id) => document.getElementById(id);
@@ -27,6 +36,15 @@ function make(tag, className, text) {
   return element;
 }
 
+const sentence = (text) => text[0].toUpperCase() + text.slice(1);
+
+function inPlainWords(text, state) {
+  // Agents talk in IDs and skill codes. People read names and words.
+  for (const agent of state.agents) text = text.replaceAll(agent.agent_id, agent.name);
+  for (const skill in SKILL_WORDS) text = text.replaceAll(skill, SKILL_WORDS[skill]);
+  return text.replaceAll("->", "→");
+}
+
 // ---- buttons ---------------------------------------------------------------
 
 async function post(path, body) {
@@ -35,7 +53,8 @@ async function post(path, body) {
     headers: { "Content-Type": "application/json", "X-Page-Token": TOKEN },
     body: JSON.stringify(body || {}),
   });
-  if (!answer.ok) get("notice").textContent = (await answer.json()).detail;
+  problem = "";
+  if (!answer.ok) problem = "That did not work: " + (await answer.json()).detail;
   return refresh();
 }
 
@@ -48,9 +67,8 @@ get("stop").onclick = () => post("/press", { action: stopped ? "start" : "stop" 
 
 function columnOf(agent) {
   if (agent.skills.length === 0) return "customer";
-  for (const column of COLUMNS) {
-    if (agent.skills[0].skill === column) return column;
-  }
+  const skill = agent.skills[0].skill;
+  if (skill in COLUMNS) return skill;
   return "solve-fractions";
 }
 
@@ -59,17 +77,26 @@ function groupFakes(agents) {
   const groups = {};
   for (const agent of agents) {
     const match = agent.name.match(/^(.+) \d+$/);
-    if (match) (groups[match[1]] ||= []).push(agent);
+    const name = match ? match[1] : agent.agent_id;
+    if (!groups[name]) groups[name] = [];
+    groups[name].push(agent);
   }
-  const single = agents.filter((agent) => {
-    const match = agent.name.match(/^(.+) \d+$/);
-    return !match || groups[match[1]].length < MANY;
-  });
-  const crowds = Object.entries(groups).filter(([, members]) => members.length >= MANY);
+  const single = [];
+  const crowds = [];
+  for (const name in groups) {
+    if (groups[name].length >= MANY) crowds.push([name, groups[name]]);
+    else single.push(...groups[name]);
+  }
   return { single, crowds };
 }
 
 function drawAgents(state, running) {
+  // Drawing again makes new buttons, so only do it when something changed.
+  // Otherwise a click on Pause could get lost.
+  const picture = JSON.stringify([state.agents, state.jobs, running, window.innerWidth]);
+  if (picture === lastPicture) return;
+  lastPicture = picture;
+
   const { single, crowds } = groupFakes(state.agents);
   const owners = [...new Set(single.map((agent) => agent.owner_id))];
   const busy = new Set();
@@ -77,48 +104,61 @@ function drawAgents(state, running) {
     if (job.state === "accepted" && running) busy.add(job.worker_id);
   }
 
+  const focused = document.activeElement.dataset.pause;
   const board = get("columns");
   board.replaceChildren();
-  for (const column of COLUMNS) {
-    const members = single.filter((agent) => columnOf(agent) === column);
-    const here = column === "solve-fractions" ? crowds : [];
-    if (members.length + here.length === 0) continue;
+  for (const column in COLUMNS) {
     const box = make("div", "column");
-    for (const agent of members) {
-      const card = drawAgent(agent, state, busy.has(agent.agent_id), running);
-      card.style.setProperty("--owner", OWNER_COLOURS[owners.indexOf(agent.owner_id) % 6]);
-      box.append(card);
+    for (const agent of single) {
+      if (columnOf(agent) !== column) continue;
+      box.append(drawAgent(agent, state, owners, busy.has(agent.agent_id), running));
     }
-    for (const [name, fakes] of here) box.append(drawCrowd(name, fakes));
+    if (column === "solve-fractions") {
+      for (const [name, fakes] of crowds) box.append(drawCrowd(name, fakes));
+    }
+    if (box.children.length === 0) continue;
+    const [title, about] = COLUMNS[column];
+    box.prepend(make("h3", "", title), make("p", "", about));
     board.append(box);
   }
   board.classList.toggle("single", board.children.length === 1);
+  if (focused) document.querySelector(`[data-pause="${CSS.escape(focused)}"]`)?.focus();
   drawLines(state.jobs, running);
 }
 
-function drawAgent(agent, state, working, running) {
-  const card = make("article", "agent " + agent.status + (working ? " working" : ""));
+function drawAgent(agent, state, owners, working, running) {
+  const card = make("article", "agent " + agent.status);
   card.dataset.id = agent.agent_id;
+  card.title = agent.agent_id;
+  if (working) card.classList.add("working");
+
   const top = make("header");
   top.append(make("strong", "", agent.name));
-  card.append(top);
-
-  let about = "Verified customer";
   if (agent.skills.length > 0) {
     top.append(drawTrust(state.past[agent.agent_id] || 0, agent.skills[0].trust));
-    about = JOB_WORDS[agent.skills[0].skill] || agent.skills[0].skill;
   }
-  card.append(make("small", "", `${about}. May ${agent.permissions.join(" and ")}.`));
+
+  // The same letter means the same owner
+  const number = owners.indexOf(agent.owner_id);
+  const owner = make("span", "owner", String.fromCharCode(65 + number));
+  owner.style.setProperty("--owner", OWNER_COLOURS[number % OWNER_COLOURS.length]);
+  owner.title = agent.owner_id;
+  const about = make("small", "", "Owner ");
+  about.append(owner, make("span", "may", "May " + agent.permissions.join(" and ")));
   const bottom = make("footer");
-  bottom.append(make("small", "", "Owner " + agent.owner_id.split("_")[1].slice(0, 6)));
-  card.append(bottom);
+  bottom.append(about);
+  card.append(top, bottom);
+
   if (agent.looks_like) card.append(make("small", "bad", "Name copies another agent"));
   if (agent.status === "suspended") {
-    card.append(make("small", "bad", "Suspended: " + withNames(agent.suspended_because, state)));
+    const reason = inPlainWords(agent.suspended_because, state);
+    card.append(make("small", "bad", "Suspended: " + reason));
   }
   if (running && agent.skills.length > 0 && agent.status !== "suspended") {
     const action = agent.status === "paused" ? "resume" : "pause";
-    const button = make("button", "", action === "pause" ? "Pause" : "Resume");
+    const button = make("button", "", sentence(action));
+    button.dataset.pause = agent.agent_id;
+    button.setAttribute("aria-label", `${sentence(action)} ${agent.name}`);
     button.onclick = () => post("/press", { action, agent_id: agent.agent_id });
     bottom.append(button);
   }
@@ -127,56 +167,91 @@ function drawAgent(agent, state, working, running) {
 
 function drawTrust(before, now) {
   const trust = make("span", "trust");
-  trust.title = "Trust";
-  if (before !== now) trust.append(make("del", "", before), " ");
-  trust.append(make("span", now > before ? "up" : now < before ? "down" : "", now));
+  let change = "";
+  if (now > before) change = "up";
+  if (now < before) change = "down";
+  if (change) trust.append(make("del", "", before), " ");
+  trust.append(make("span", change, now));
   return trust;
 }
 
 function drawCrowd(name, fakes) {
-  const card = make("article", "agent");
-  const suspended = fakes.filter((agent) => agent.status === "suspended").length;
-  const trust = Math.max(...fakes.map((agent) => agent.skills[0].trust));
-  const owners = new Set(fakes.map((agent) => agent.owner_id)).size;
-  card.append(make("strong", "", `${fakes.length} fakes`));
-  card.append(make("small", "", `Called ${name} 0 to ${name} ${fakes.length - 1}`));
-  card.append(make("small", "", owners === 1 ? "All have one owner" : `${owners} different owners`));
+  const card = make("article", "agent crowd");
+  const marks = make("div", "marks");
+  const owners = new Set();
+  let suspended = 0;
+  let trust = 0;
+  for (const agent of fakes) {
+    const out = agent.status === "suspended";
+    marks.append(make("i", out ? "out" : ""));
+    owners.add(agent.owner_id);
+    if (out) suspended += 1;
+    trust = Math.max(trust, agent.skills[0].trust);
+  }
+  let whose = `${owners.size} different owners`;
+  if (owners.size === 1) whose = "All have one owner";
+  card.append(make("strong", "", `${fakes.length} fakes`), marks);
+  card.append(make("small", "", `${name} 0 to ${name} ${fakes.length - 1}. ${whose}.`));
   card.append(make("small", "", `Most trust any of them has: ${trust}`));
   if (suspended > 0) card.append(make("small", "bad", `${suspended} suspended`));
   if (suspended === fakes.length) card.classList.add("suspended");
   return card;
 }
 
+// ---- lines: who hired whom -------------------------------------------------
+
 function drawLines(jobs, running) {
-  const svg = get("lines");
-  const origin = svg.getBoundingClientRect();
-  svg.replaceChildren();
+  get("lines").replaceChildren();
+  // One line for each pair. Once it is red for false work, it stays red.
+  const pairs = {};
   for (const job of jobs) {
-    const from = document.querySelector(`[data-id="${CSS.escape(job.hired_by)}"]`);
-    const to = document.querySelector(`[data-id="${CSS.escape(job.worker_id)}"]`);
-    if (!from || !to) continue;
-    const a = from.getBoundingClientRect();
-    const b = to.getBoundingClientRect();
-    const [x1, y1] = [a.right - origin.left, a.top + a.height / 2 - origin.top];
-    const [x2, y2] = [b.left - origin.left, b.top + b.height / 2 - origin.top];
-    const middle = (x1 + x2) / 2;
-    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    path.setAttribute("d", `M${x1} ${y1} C${middle} ${y1} ${middle} ${y2} ${x2} ${y2}`);
-    let look = running ? "busy" : "";
-    if (job.result === "passed") look = "passed";
-    if (job.result === "false work") look = "false";
-    path.setAttribute("class", look);
-    svg.append(path);
+    const key = job.hired_by + " " + job.worker_id;
+    if (pairs[key] === "false") continue;
+    pairs[key] = running ? "busy" : "";
+    if (job.result === "passed") pairs[key] = "passed";
+    if (job.result === "false work") pairs[key] = "false";
+  }
+  const linesFrom = {};
+  for (const key in pairs) {
+    const [boss, worker] = key.split(" ");
+    const number = linesFrom[boss] || 0;
+    linesFrom[boss] = number + 1;
+    drawLine(boss, worker, pairs[key], number * 7);
   }
 }
 
-// ---- diary -----------------------------------------------------------------
+function drawLine(boss, worker, look, shift) {
+  const from = document.querySelector(`[data-id="${CSS.escape(boss)}"]`);
+  const to = document.querySelector(`[data-id="${CSS.escape(worker)}"]`);
+  if (!from || !to) return;
+  const origin = get("lines").getBoundingClientRect();
+  const a = from.getBoundingClientRect();
+  const b = to.getBoundingClientRect();
+  const x1 = a.right - origin.left;
+  const y1 = a.top + MIDDLE - origin.top + shift;
+  const x2 = b.left - origin.left - 4;
+  const y2 = b.top + MIDDLE - origin.top;
+  const turn = x1 + 16 + shift;
 
-function withNames(text, state) {
-  // Long IDs are hard to read, so show the name when we know it
-  for (const agent of state.agents) text = text.replaceAll(agent.agent_id, agent.name);
-  return text;
+  let route = `M${x1} ${y1} H${turn} V${y2} H${x2}`;
+  const between = from.parentElement.nextElementSibling;
+  if (between !== to.parentElement) {
+    // Go below the column in between, so nobody thinks those agents hired someone
+    const below = between.lastElementChild.getBoundingClientRect().bottom - origin.top + 14 + shift;
+    route = `M${x1} ${y1} H${turn} V${below} H${x2 - 30 + shift} V${y2} H${x2}`;
+  }
+  drawShape("path", look, { d: route });
+  drawShape("circle", look, { cx: x2, cy: y2, r: 4.5 });
 }
+
+function drawShape(tag, look, numbers) {
+  const shape = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  shape.setAttribute("class", look);
+  for (const name in numbers) shape.setAttribute(name, numbers[name]);
+  get("lines").append(shape);
+}
+
+// ---- diary -----------------------------------------------------------------
 
 function isForDiary(line) {
   return line.trim() !== "" && !/MADE-UP HISTORY|REPLAY MODE|^LIVE MODE|^Closed all/.test(line);
@@ -186,20 +261,41 @@ function drawDiary(lines, state) {
   // The end of the output (worksheet, trust, verdict) is shown on receipts instead
   const end = lines.findIndex((line) => /^---- |^Trust before|^Who checked|^Did the network/.test(line));
   const story = lines.slice(0, end === -1 ? lines.length : end);
-  const box = get("diary");
-
-  for (const line of story.slice(shownLines).filter(isForDiary)) {
-    const row = make("li");
-    const match = line.match(/^\[(.+?)\] (.*)$/);
-    const text = withNames(match ? match[2] : line.trim(), state || { agents: [] });
-    if (match) row.append(make("b", "", match[1] === "Green Valley School" ? "School" : match[1]));
-    row.append(text);
-    if (/^\s*(NO |REFUSED|cheats)|false work|disagree/.test(text)) row.classList.add("no");
-    if (/^\s*(YES |ACCEPTED)|: passed/.test(text)) row.classList.add("yes");
-    if (/a human/.test(text)) row.classList.add("human");
-    box.append(row);
+  for (const line of story.slice(shownLines)) {
+    if (isForDiary(line)) get("diary").append(drawDiaryLine(line, state || { agents: [] }));
   }
   shownLines = story.length;
+}
+
+function drawDiaryLine(line, state) {
+  const row = make("li");
+  const match = line.match(/^\[(.+?)\] (.*)$/); // "[Pia] I pick Asha"
+  const speaker = match ? match[1] : "";
+  let text = inPlainWords(match ? match[2] : line, state).trim();
+
+  if (speaker === "") {
+    row.classList.add("plain");
+  } else if (speaker !== lastSpeaker) {
+    row.append(make("b", "", speaker === "Green Valley School" ? "School" : speaker));
+  } else {
+    row.append(make("b")); // the same agent is still talking
+  }
+  lastSpeaker = speaker;
+
+  const words = make("span");
+  const answer = text.match(/^(YES|NO|REFUSED|ACCEPTED) +(?:why: )?(.*)$/);
+  if (answer) {
+    const looks = { YES: "good", ACCEPTED: "good", REFUSED: "refused", NO: "" };
+    words.append(make("em", looks[answer[1]], sentence(answer[1].toLowerCase())));
+    text = answer[2];
+  }
+  words.append(text);
+  if (/^cheats|false work|disagree/.test(text)) words.className = "no";
+  if (/: passed/.test(text)) words.className = "yes";
+  if (/^\d+\. |^KNOWN LIMIT/.test(text)) words.className = "step";
+  if (/a human/.test(text)) row.classList.add("human");
+  row.append(words);
+  return row;
 }
 
 function scrollDiary() {
@@ -216,6 +312,8 @@ get("diary").onwheel = () => {
 // ---- receipts --------------------------------------------------------------
 
 function print(receipt) {
+  // Only the newest one moves, also when several arrive together
+  get("paper").querySelector(".fresh")?.classList.remove("fresh");
   receipt.classList.add("receipt", "fresh");
   get("paper").querySelector(".empty")?.remove();
   get("paper").prepend(receipt);
@@ -236,7 +334,7 @@ function drawReceipts(state) {
     const customer = state.agents.find((one) => one.agent_id === data.customer);
     const receipt = make("article");
     receipt.append(make("h3", "", agent ? agent.name : "Unknown agent"));
-    const facts = [["For", data.skill]];
+    const facts = [["For", inPlainWords(data.skill, state)]];
     if (customer) facts.push(["Customer", customer.name], ["Verified", data.verified_customer ? "yes" : "no"]);
     facts.push(["Points", data.points], ["Signed", data.receipt_id.slice(-8)]);
     addFacts(receipt, facts);
@@ -246,8 +344,6 @@ function drawReceipts(state) {
   }
 }
 
-const sentence = (text) => text[0].toUpperCase() + text.slice(1);
-
 function drawWorksheet(state) {
   // The other attacks only make tiny practice jobs
   if (state.jobs.every((one) => one.size < 8)) return;
@@ -256,16 +352,16 @@ function drawWorksheet(state) {
   const sheet = make("article");
   sheet.append(make("h3", "", "The finished worksheet"));
   const list = make("ol");
-  for (const [number, item] of job.work.entries()) {
+  for (const item of job.work) {
     const row = make("li");
-    row.append(make("b", "", item.answer), `${number + 1}. ${item.question}`);
+    row.append(make("span", "", item.question), make("b", "", item.answer));
     list.append(row);
   }
   sheet.append(list);
   print(sheet);
 }
 
-function drawVerdict(lines, state) {
+function drawVerdict(lines) {
   const result = lines.find((line) => line.startsWith("RESULT: "));
   if (!result) return;
   const verdict = make("article");
@@ -275,39 +371,64 @@ function drawVerdict(lines, state) {
     const match = line.match(/^ {2}(yes|NO) +(.*)$/);
     if (!match) continue;
     const row = make("li");
-    row.append(make("b", "", match[1]), sentence(match[2]));
+    row.append(make("span", "", sentence(match[2])), make("b", match[1] === "NO" ? "bad" : "", match[1]));
     list.append(row);
   }
   verdict.append(list);
   const survived = result === "RESULT: SURVIVED";
-  verdict.append(make("span", "stamp" + (survived ? "" : " bad"), survived ? "Survived" : "Got through"));
+  verdict.append(make("span", "stamp verdict" + (survived ? "" : " bad"), survived ? "Survived" : "Got through"));
   print(verdict);
 }
 
 // ---- everything ------------------------------------------------------------
 
 function startOver(now) {
+  // The dashboard program was started again, so this page and its token are old
+  if (now.name === null && runNumber !== null) location.reload();
   runNumber = now.number;
   shownLines = 0;
+  lastSpeaker = "";
   shownReceipts = new Set();
+  lastPicture = "";
   finished = false;
   followDiary = true;
+  if (now.name === null) return; // the opening screen is written in page.html
   for (const id of ["columns", "lines", "diary"]) get(id).replaceChildren();
   get("paper").replaceChildren(make("p", "empty", "Each checked job prints a signed receipt here."));
 }
 
-function drawNotice(now) {
-  const notice = get("notice");
-  notice.classList.toggle("stopped", stopped);
-  if (now.name === null) {
-    notice.textContent = "Nothing is running. Make a worksheet, or attack the network.";
-  } else if (stopped) {
-    notice.textContent = "You stopped the network. No agent can do anything until you start it again.";
-  } else {
-    const mode = now.lines.find((line) => /^(REPLAY|LIVE|RECORD) MODE/.test(line));
-    const past = "The trust agents start with is made up for this demo. ";
-    notice.textContent = past + (mode || "");
+function reachedTheEnd(lines) {
+  return lines.some((line) => /^RESULT: |^---- Trust/.test(line));
+}
+
+function drawTop(now) {
+  let look = "done";
+  if (now.name === null) look = "idle";
+  else if (stopped) look = "stopped";
+  else if (now.running) look = "running";
+  else if (!reachedTheEnd(now.lines)) look = "failed";
+  document.body.className = look;
+
+  for (const button of document.querySelectorAll("[data-run]")) {
+    const chosen = button.dataset.run === now.name;
+    button.setAttribute("aria-pressed", chosen);
+    if (!chosen) continue;
+    get("what").textContent = button.querySelector("b").textContent;
+    get("about").textContent = button.querySelector("small").textContent;
   }
+  get("stop").disabled = !now.running;
+  get("stop").textContent = stopped ? "Start again" : "Stop everything";
+  get("notice").textContent = getNotice(now, look);
+}
+
+function getNotice(now, look) {
+  if (problem || look === "idle") return problem;
+  if (look === "stopped") {
+    return "You stopped the network. No agent can do anything until you start it again.";
+  }
+  if (look === "failed") return "This run ended early. The last lines below say why.";
+  const mode = now.lines.find((line) => /^(REPLAY|LIVE|RECORD) MODE/.test(line));
+  return "Starting trust is made up for this demo. " + (mode || "");
 }
 
 async function refresh() {
@@ -315,22 +436,18 @@ async function refresh() {
   if (now.number !== runNumber) startOver(now);
   stopped = now.running && now.state !== null && now.state.stopped;
 
-  for (const button of document.querySelectorAll("[data-run]")) {
-    button.setAttribute("aria-pressed", button.dataset.run === now.name);
-  }
-  get("stop").disabled = !now.running;
-  get("stop").textContent = stopped ? "Start again" : "Stop everything";
-  drawNotice(now);
+  drawTop(now);
   drawDiary(now.lines, now.state);
-  if (now.state === null) return;
-  drawAgents(now.state, now.running && !stopped);
-  scrollDiary();
-  drawReceipts(now.state);
-  if (!now.running && !finished) {
-    finished = true;
-    drawWorksheet(now.state);
-    drawVerdict(now.lines, now.state);
+  if (now.state !== null) {
+    drawAgents(now.state, now.running && !stopped);
+    drawReceipts(now.state);
+    if (!now.running && !finished && reachedTheEnd(now.lines)) {
+      finished = true;
+      drawWorksheet(now.state);
+      drawVerdict(now.lines);
+    }
   }
+  scrollDiary();
 }
 
 async function keepRefreshing() {

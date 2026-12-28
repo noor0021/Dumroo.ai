@@ -1,35 +1,58 @@
 /* Colours come from an accounts book: green ledger paper, blue ink, a red stamp. */
 :root {
   --ledger: #d5e5da;
-  --stripe: #e6f0e8;
+  --stripe: #e9f2eb;
   --paper: #ffffff;
   --ink: #17324d;
-  --soft-ink: #4a6076;
-  --rule: #a9c4b2;
-  --stamp: #c1272d;
-  --passed: #1b7446;
+  --soft-ink: #42586e;
+  --rule: #9dbba8;
+  --stamp: #b8232a;
+  --passed: #17693e;
   --marker: #ffe04a;
+  --heading: Superclarendon, Rockwell, "Roboto Slab", Georgia, serif;
   --print: ui-monospace, Menlo, Consolas, monospace; /* only on receipts */
+  --quick: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 * { box-sizing: border-box; }
+h1, h2, h3, p { margin: 0; }
+h1, h2 { font-family: var(--heading); font-weight: 700; line-height: 1.15; }
 
 body {
   margin: 0;
-  min-height: 100vh;
-  padding: 18px 28px;
+  padding: 16px 28px 20px;
   background: var(--ledger);
   color: var(--ink);
   font: 15px/1.45 "Avenir Next", "Segoe UI", "Helvetica Neue", sans-serif;
-  display: flex;
-  flex-direction: column;
-  gap: 11px;
+  display: grid;
+  gap: 14px 24px;
+  grid-template-columns: auto minmax(0, 1fr) 184px 184px;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-areas:
+    "title nav  nav     stop"
+    "run   run  printer printer"
+    "main  main printer printer";
 }
+h1 { grid-area: title; font-size: 26px; align-self: center; }
+#stop { grid-area: stop; }
+#welcome { grid-area: welcome; }
+nav { grid-area: nav; }
+#run { grid-area: run; }
+main { grid-area: main; }
+.printer { grid-area: printer; }
 
-h1 { margin: 0; font-size: 32px; line-height: 1.1; font-weight: 700; letter-spacing: -0.02em; }
-h2 { margin: 0; font-size: 16px; font-weight: 600; }
-header { display: flex; justify-content: space-between; align-items: center; gap: 24px; }
-header p { margin: 4px 0 0; color: var(--soft-ink); }
+/* ---- what each state of the page shows ---- */
+
+body.idle {
+  grid-template-areas:
+    "title   title   title   stop"
+    "run     run     run     run"
+    "welcome welcome printer printer"
+    "nav     nav     printer printer";
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+}
+.idle main, .idle #run:has(#notice:empty) { display: none; }
+body:not(.idle) #welcome, body:not(.idle) nav small { display: none; }
 
 /* ---- buttons ---- */
 
@@ -40,89 +63,122 @@ button {
   background: transparent;
   border: 1.5px solid var(--ink);
   border-radius: 4px;
-  padding: 8px 14px;
+  padding: 6px 11px;
   cursor: pointer;
+  transition: transform 140ms var(--quick);
 }
-button:hover:not(:disabled) { background: var(--paper); color: var(--ink); }
-button:focus-visible { outline: 3px solid var(--marker); outline-offset: 2px; }
-button:disabled { opacity: 0.4; cursor: default; }
+button b { font-weight: 600; }
+button:active:not(:disabled) { transform: scale(0.97); }
+button:disabled { cursor: default; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 button.main { background: var(--ink); color: var(--paper); }
-button[aria-pressed="true"], button[aria-pressed="true"]:hover { background: var(--marker); color: var(--ink); }
-button.stop {
-  font-size: 18px;
-  padding: 12px 24px;
-  color: var(--paper);
-  background: var(--stamp);
-  border-color: var(--stamp);
+button[aria-pressed="true"] { background: var(--marker); color: var(--ink); }
+button.stop { font-size: 17px; padding: 9px 12px; color: var(--paper); background: var(--stamp); border-color: var(--stamp); }
+button.stop:disabled { color: var(--soft-ink); background: transparent; border-color: var(--rule); }
+.stopped button.stop { background: var(--ink); border-color: var(--ink); }
+@media (hover: hover) {
+  button:hover:not(:disabled, .main, .stop, [aria-pressed="true"]) { background: var(--paper); }
 }
-nav { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-nav span { margin-left: 14px; color: var(--soft-ink); }
-#notice { margin: 0; min-height: 22px; color: var(--soft-ink); }
-#notice.stopped { color: var(--stamp); font-weight: 700; }
 
-/* ---- layout ---- */
+nav { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; align-self: center; font-size: 14px; }
+nav span { margin: 0 4px 0 10px; color: var(--soft-ink); }
 
-main {
-  flex: 1;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 350px;
-  grid-template-rows: auto minmax(130px, 1fr);
-  gap: 18px 28px;
-  min-height: 0;
-}
-.printer { grid-column: 2; grid-row: 1 / 3; }
+/* Before the first run, every button is a line in the ledger and says what it does */
+#welcome { font: 700 clamp(28px, 3.3vw, 58px)/1.16 var(--heading); padding: 1.6vh 0 2.4vh; }
+#welcome span { display: block; text-wrap: balance; }
+.idle nav { display: flex; flex-direction: column; flex-wrap: nowrap; align-items: stretch; align-self: start; gap: 0; font-size: 17px; }
+.idle nav button { display: grid; grid-template-columns: 200px 1fr auto; gap: 16px; align-items: center; text-align: left; padding: clamp(7px, 1.4vh, 14px) 16px; border: 0; border-bottom: 1px solid var(--rule); border-radius: 0; }
+.idle nav button::after { content: "Run"; content: "Run" / ""; padding: 3px 16px; border: 1.5px solid; border-radius: 4px; font-size: 15px; }
+.idle nav button.main { padding: clamp(12px, 2.2vh, 20px) 16px; border-radius: 4px; }
+.idle nav small { font-size: 16px; font-weight: 400; }
+.idle nav span { margin: 2.6vh 16px 0.6vh; padding: 0; font: 700 20px/1.2 var(--heading); color: var(--ink); }
 
-/* ---- agents ---- */
+/* ---- the run that is on the screen ---- */
 
-.agents { position: relative; min-height: 250px; display: flex; }
+#run { display: grid; grid-template-columns: auto 1fr; gap: 2px 16px; align-items: baseline; }
+#what { font-size: 30px; }
+#about { font-size: 17px; }
+#notice { grid-column: 1 / 3; color: var(--soft-ink); font-size: 13px; }
+.stopped #notice { background: var(--stamp); color: var(--paper); font-size: 17px; font-weight: 600; padding: 8px 14px; }
+
+.failed #notice { color: var(--stamp); font-size: 17px; font-weight: 600; }
+
+main { display: flex; flex-direction: column; gap: 16px; min-height: 0; }
+
+/* ---- agents: one ruled column for each role ---- */
+
+.agents { position: relative; flex: none; }
+.agents:has(#columns:empty) { display: none; }
 #lines { position: absolute; inset: 0; width: 100%; height: 100%; }
-#lines path { fill: none; stroke: var(--soft-ink); stroke-width: 2; }
+#lines path { fill: none; stroke: var(--soft-ink); stroke-width: 2; stroke-linejoin: round; }
+#lines circle { fill: var(--soft-ink); }
 #lines .busy { stroke: var(--ink); stroke-width: 3; stroke-dasharray: 8 6; animation: walk 0.7s linear infinite; }
 #lines .passed { stroke: var(--passed); stroke-width: 3; }
 #lines .false { stroke: var(--stamp); stroke-width: 3; }
+#lines circle.busy { fill: var(--ink); stroke: none; }
+#lines circle.passed { fill: var(--passed); stroke: none; }
+#lines circle.false { fill: var(--stamp); stroke: none; }
 @keyframes walk { to { stroke-dashoffset: -14; } }
 
-#columns { position: relative; display: flex; justify-content: space-between; gap: 44px; flex: 1; }
-.column { flex: 1; max-width: 220px; display: flex; flex-direction: column; justify-content: center; gap: 8px; }
-#columns.single .column { max-width: none; flex-flow: row wrap; align-items: center; justify-content: flex-start; }
-#columns.single .agent { width: 230px; }
+#columns { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: 36px; border-top: 4px double var(--ink); padding-top: 8px; }
+.column { display: flex; flex-direction: column; gap: 6px; }
+.column h3 { font: 700 17px/1.2 var(--heading); }
+.column > p { font-size: 13px; line-height: 1.3; color: var(--soft-ink); min-height: 34px; }
+#columns.single .column { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); align-items: start; column-gap: 14px; }
+#columns.single h3 { grid-column: 1 / -1; }
+#columns.single .column > p { display: none; }
+#columns.single .crowd { grid-column: span 2; }
 
-.agent { background: var(--paper); border-left: 5px solid var(--owner, var(--rule)); padding: 6px 10px 7px; }
-.agent.working { box-shadow: 0 0 0 3px var(--marker); }
-.agent.suspended { box-shadow: inset 0 0 0 2px var(--stamp); }
-.agent header { gap: 8px; align-items: baseline; }
-.agent strong { font-size: 16px; overflow-wrap: anywhere; }
-.agent small { display: block; color: var(--soft-ink); font-size: 12.5px; line-height: 1.35; }
-.agent .trust::before { content: "Trust "; font-size: 12.5px; font-weight: 400; color: var(--soft-ink); }
-.agent .trust { font-size: 19px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.agent { background: var(--paper); padding: 3px 9px 4px; border: 1px solid var(--rule); }
+.agent header, .agent footer { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.agent header { min-height: 26px; }
+.agent footer { min-height: 24px; }
+.agent strong { font-size: 15.5px; line-height: 1.25; overflow-wrap: anywhere; }
+.agent small { display: block; color: var(--soft-ink); font-size: 13px; line-height: 1.35; }
+.agent.working strong { background: var(--marker); box-shadow: 0 0 0 3px var(--marker); }
+.agent.suspended { border: 2px solid var(--stamp); }
+.agent.paused { border: 2px dashed var(--ink); }
+.agent .owner { display: inline-block; min-width: 19px; margin-right: 6px; padding: 0 4px; border-radius: 3px; background: var(--owner); color: var(--paper); font-weight: 700; text-align: center; }
+.agent .trust { font-size: 20px; line-height: 1.2; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.agent .trust::before { content: "Trust "; font-size: 13px; font-weight: 400; color: var(--soft-ink); }
 .agent .trust del { color: var(--soft-ink); font-weight: 400; font-size: 15px; }
 .agent .up { color: var(--passed); }
-.agent .down, .agent .bad { color: var(--stamp); }
-.agent footer { display: flex; justify-content: space-between; align-items: center; min-height: 24px; }
-.agent button { padding: 1px 8px; font-size: 12.5px; border-width: 1px; }
+.agent .down, .agent small.bad { color: var(--stamp); }
+.agent button { padding: 1px 9px; font-size: 13px; border-width: 1px; }
+.stopped .agent { opacity: 0.6; }
+
+/* 100 fakes: one mark for each, crossed out when suspended */
+.marks { display: grid; grid-template-columns: repeat(25, 1fr); gap: 4px; margin: 6px 0 4px; }
+.marks i { aspect-ratio: 1; border: 1.5px solid var(--ink); }
+.marks i.out { border-color: var(--stamp); background: linear-gradient(45deg, #0000 42%, var(--stamp) 42% 58%, #0000 58%); }
 
 /* ---- diary: striped like old printer paper ---- */
 
-.diary { background: var(--paper); display: flex; flex-direction: column; min-height: 0; }
-.diary h2 { padding: 10px 14px; border-bottom: 1px solid var(--rule); }
-#diary { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1 1 0; }
-#diary li { padding: 3px 14px; }
+.diary { flex: 1; min-height: 0; background: var(--paper); border: 1px solid var(--rule); display: flex; flex-direction: column; }
+.diary h2 { font-size: 17px; padding: 7px 14px; border-bottom: 1px solid var(--rule); }
+#diary { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; }
+#diary li { display: grid; grid-template-columns: 76px 1fr; gap: 12px; padding: 3px 14px; }
+#diary li.plain { display: block; }
 #diary li:nth-child(odd) { background: var(--stripe); }
-#diary b { display: inline-block; min-width: 118px; font-weight: 600; }
-#diary .no { color: var(--stamp); }
-#diary .yes { color: var(--passed); }
+#diary b, #diary .step { font-weight: 600; }
+#diary .no { color: var(--stamp); font-weight: 600; }
+#diary .yes { color: var(--passed); font-weight: 600; }
 #diary .human { background: var(--marker); }
+#diary em { display: inline-block; min-width: 34px; margin-right: 8px; font-style: normal; font-weight: 700; }
+#diary em.good { color: var(--passed); }
+#diary em.refused { color: var(--stamp); }
 
 /* ---- receipts ---- */
 
 .printer { display: flex; flex-direction: column; min-height: 0; }
 .slot { height: 16px; background: var(--ink); border-radius: 8px; flex: none; z-index: 1; }
-#paper { flex: 1 1 0; overflow: hidden auto; padding: 0 16px 20px; margin-top: -8px; }
+#paper { flex: 1 1 0; overflow: hidden auto; padding: 0 14px 20px; margin-top: -8px; }
+#paper:focus-visible { outline-offset: -3px; }
 .receipt {
   position: relative;
   background: var(--paper);
-  padding: 20px 18px 24px;
-  margin-bottom: 10px;
+  padding: 22px 18px 24px;
+  margin-bottom: 8px;
   font: 13px/1.5 var(--print);
   /* a torn lower edge */
   --teeth: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 12px 100%;
@@ -131,33 +187,61 @@ main {
 }
 .receipt.fresh { animation: print 0.7s steps(14); }
 @keyframes print { from { margin-top: -190px; } }
-.receipt h3 { margin: 0 0 8px; font: 700 15px/1.3 var(--print); }
+.receipt h3 { margin: 0 0 8px; font: 700 16px/1.3 var(--print); }
 .receipt dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 0 14px; }
 .receipt dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
-.receipt ul, .receipt ol { margin: 8px 0 0; padding: 0; list-style: none; }
-.receipt li { padding: 3px 0; border-top: 1px dashed var(--rule); }
-.receipt li b { float: right; margin-left: 10px; }
+.receipt ul, .receipt ol { margin: 0; padding: 0; list-style: none; }
+.receipt li { display: grid; grid-template-columns: 1fr auto; gap: 14px; padding: 5px 0; border-top: 1px dashed var(--rule); }
+.receipt li b.bad { color: var(--stamp); }
+.receipt ol { counter-reset: number; }
+.receipt ol li { grid-template-columns: 20px 1fr auto; gap: 6px; counter-increment: number; font: 14px/1.4 "Avenir Next", "Segoe UI", sans-serif; }
+.receipt ol li::before { content: counter(number); font-weight: 700; }
+.receipt ol b { padding-left: 10px; font-size: 15px; white-space: nowrap; }
+.receipt ol.steps li { grid-template-columns: 20px 1fr; font-size: 15px; padding: 7px 0; }
+
 .stamp {
   display: inline-block;
-  margin-top: 12px;
-  padding: 2px 10px;
-  border: 3px solid;
-  border-radius: 4px;
-  font: 800 20px/1.3 "Avenir Next", "Segoe UI", sans-serif;
+  margin: 16px 0 4px;
+  padding: 4px 14px;
+  border: 4px solid;
+  border-radius: 5px;
+  font: 800 30px/1.25 var(--heading);
   transform: rotate(-4deg);
   color: var(--passed);
 }
 .stamp.bad { color: var(--stamp); }
-.receipt .stamp.small { font-size: 14px; border-width: 2px; margin-top: 8px; }
+.stamp.small { position: absolute; top: 18px; right: 18px; margin: 0; padding: 1px 8px; font-size: 14px; border-width: 2px; }
+/* The verdict lands after its receipt is printed. Nothing else on the page moves like this. */
+.fresh .stamp.verdict { font-size: 38px; animation: land 220ms var(--quick) 750ms backwards; }
+@keyframes land { from { opacity: 0; transform: rotate(-9deg) scale(1.7); } }
 .empty { padding: 30px 6px; color: var(--soft-ink); }
 
-@media (max-width: 1000px) {
-  main { display: flex; flex-direction: column; }
-  #columns { flex-direction: column; gap: 14px; }
-  .column { max-width: none; }
-  #lines { display: none; }
-  #diary { max-height: 320px; flex: none; }
-  #paper { overflow: visible; flex: none; }
+/* ---- screens ---- */
+
+@media (min-width: 1101px) {
+  body { height: 100vh; min-height: 700px; }
 }
-@media (min-width: 1001px) { body { height: max(100vh, 760px); } }
-@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+@media (min-width: 1101px) and (max-width: 1430px) {
+  .running .may { display: none; } /* makes room for the pause button */
+}
+@media (max-width: 1100px) {
+  body, body.idle { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: none; padding: 14px 16px 24px; }
+  body { grid-template-areas: "title stop" "nav nav" "run run" "printer printer" "main main"; }
+  body.idle { grid-template-areas: "title stop" "welcome welcome" "nav nav" "printer printer"; }
+  #welcome { padding: 14px 0 4px; }
+  #run { display: block; }
+  .idle nav button { grid-template-columns: 1fr auto; gap: 0 12px; }
+  .idle nav small { grid-row: 2; }
+  .idle nav button::after { grid-column: 2; grid-row: 1 / 3; }
+  #columns.single .column { grid-template-columns: 1fr; }
+  #columns.single .crowd { grid-column: auto; }
+  #columns { grid-auto-flow: row; row-gap: 14px; }
+  .column > p { min-height: 0; }
+  #lines { display: none; }
+  #diary { max-height: 360px; flex: none; }
+  #paper { flex: none; max-height: 560px; padding: 0 8px 12px; }
+  .idle #paper { max-height: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}

@@ -56,6 +56,15 @@ def test_every_button_on_the_page_has_a_command(client):
     assert page.count("data-run=") == len(COMMANDS)
 
 
+def test_every_button_says_what_it_does(client):
+    """The first screen and the title of each run both show these words."""
+    page = client.get("/").text
+    for part in page.split("data-run=")[1:]:
+        button = part.split("</button>")[0]
+        assert "<b>" in button
+        assert "<small>" in button
+
+
 def test_run_starts_only_known_demos(client, show):
     assert client.post("/run/bad-work", headers=TOKEN).status_code == 200
     assert show.name == "bad-work"

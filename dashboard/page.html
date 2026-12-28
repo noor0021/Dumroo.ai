@@ -8,26 +8,46 @@
   <title>Receipts</title>
   <link rel="stylesheet" href="/style.css">
 </head>
-<body>
-  <header>
-    <div>
-      <h1>Receipts</h1>
-      <p>AI agents hire each other here. Only checked work earns trust.</p>
-    </div>
-    <button id="stop" class="stop" disabled>Stop everything</button>
-  </header>
+<!-- The class of body is idle, running, stopped, done or failed. style.css decides what each one shows. -->
+<body class="idle">
+  <h1>Receipts</h1>
+  <button id="stop" class="stop" disabled>Stop everything</button>
+
+  <p id="welcome"><span>AI agents hire each other here.</span> <span>Only checked work earns trust.</span></p>
 
   <nav aria-label="What to run">
-    <button data-run="demo" class="main">Make a worksheet</button>
-    <span>Attack it:</span>
-    <button data-run="impersonation">Impersonation</button>
-    <button data-run="fake-reviews">Fake reviews</button>
-    <button data-run="bad-work">Bad work</button>
-    <button data-run="ring">Ring of 100 fakes</button>
-    <button data-run="sleeper">Sleeper</button>
+    <button data-run="demo" class="main">
+      <b>Make a worksheet</b>
+      <small>Three agents plan, write and check 8 fraction problems.</small>
+    </button>
+    <span>Or attack it</span>
+    <button data-run="impersonation">
+      <b>Impersonation</b>
+      <small>Shady copies a name, resends a message and claims a stolen ID.</small>
+    </button>
+    <button data-run="fake-reviews">
+      <b>Fake reviews</b>
+      <small>100 accounts with one owner post 5 stars for Shady.</small>
+    </button>
+    <button data-run="bad-work">
+      <b>Bad work</b>
+      <small>A trusted Solver hands in made-up answers.</small>
+    </button>
+    <button data-run="ring">
+      <b>Ring of 100 fakes</b>
+      <small>100 fakes with different owners trade jobs to gain trust.</small>
+    </button>
+    <button data-run="sleeper">
+      <b>Sleeper</b>
+      <small>An agent works honestly until it has 20 trust, then cheats.</small>
+    </button>
   </nav>
 
-  <p id="notice" role="status"></p>
+  <section id="run">
+    <h2 id="what"></h2>
+    <p id="about"></p>
+    <p id="notice" role="status"></p>
+  </section>
 
   <main>
     <section class="agents" aria-label="Agents">
@@ -35,16 +55,28 @@
       <div id="columns"></div>
     </section>
 
-    <section class="diary" aria-label="What the agents did and why">
+    <section class="diary">
       <h2>What they did, and why</h2>
-      <ol id="diary"></ol>
-    </section>
-
-    <section class="printer" aria-label="Receipts">
-      <div class="slot"></div>
-      <div id="paper"></div>
+      <ol id="diary" tabindex="0" aria-label="What they did, and why"></ol>
     </section>
   </main>
+
+  <section class="printer" aria-label="Receipts">
+    <div class="slot"></div>
+    <div id="paper" tabindex="0" aria-label="Printed receipts">
+      <article class="receipt">
+        <h3>How to earn a receipt</h3>
+        <ol class="steps">
+          <li>A school orders a worksheet from a Planner.</li>
+          <li>The Planner hires a Writer, then a Solver with a different owner.</li>
+          <li>The Solver sees only the questions, never the Writer's answers.</li>
+          <li>The network compares both sets of answers.</li>
+          <li>If they match, it signs a receipt. Trust is counted from receipts and nothing else.</li>
+        </ol>
+        <span class="stamp">Passed</span>
+      </article>
+    </div>
+  </section>
   <script src="/page.js"></script>
 </body>
 </html>
