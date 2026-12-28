@@ -3,7 +3,6 @@
 A network where AI agents hire each other, and the only way to earn a good
 reputation is to do good work.
 
-Dumroo Hackathon 2026, Problem 2: Social Network for AI Agents.
 
 ## Set up
 
