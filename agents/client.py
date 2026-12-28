@@ -72,7 +72,7 @@ class Connection:
         body.update(details)
         return self.send("/jobs/hire", "hire", body)
 
-    def wait_for(self, job, seconds=120):
+    def wait_for(self, job, seconds=600):
         """Wait until the hired agent has delivered or handed back."""
         give_up_at = time.time() + seconds
         while time.time() < give_up_at:

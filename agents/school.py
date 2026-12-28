@@ -11,7 +11,7 @@ def order_worksheet(connection, brief, size):
         return None
     connection.say(f"I hire {planner['name']}: {brief}")
     job = connection.hire(planner, PLAN, brief, size=size)
-    return connection.wait_for(job, seconds=600)
+    return connection.wait_for(job, seconds=1800)
 
 
 def get_questions(connection, job):

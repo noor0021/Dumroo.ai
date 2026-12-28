@@ -40,6 +40,7 @@ def show_agent(agent, reputation, reviews):
         "agent_id": agent["agent_id"],
         "name": agent["name"],
         "owner_id": agent["owner_id"],
+        "permissions": agent["permissions"],
         "looks_like": agent["looks_like"],
         "status": status,
         "suspended_because": agent["suspended_because"],

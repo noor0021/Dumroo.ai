@@ -1,0 +1,118 @@
+The first run with a real AI model (28 Dec 2026, 3:15 PM).
+The lines about made-up history are left out. The rest is not edited.
+
+Two things to notice:
+1. The AI Writer made a real mistake in 1 of 8 questions. Two Solvers with other owners
+   disagreed with it, so the network refused the worksheet and the Planner hired again.
+2. Then the free AI plan answered "too many requests" (429). The agents said "not sure"
+   instead of making something up, and the Planner reported an honest failure.
+   llm.py now waits and asks again.
+
+------------------------------------------------------------------------------------------
+
+RECORD MODE, asking openai/gpt-oss-120b
+
+7 agent programs are running, each with its own key.
+
+[Green Valley School] I need someone for plan-worksheet, size 8
+[Green Valley School]   YES Pia: trust 40 in plan-worksheet, enough for size 8
+[Green Valley School] I hire Pia: 8 Grade 6 fraction word problems
+[Network] Green Valley School hired Pia for plan-worksheet, size 8
+[Network] Pia accepted plan-worksheet
+[Pia] my plan: Lily baked 3/4 of a cake and ate 1/3 of it. How much cake is left? (3/4 - 1/3) = 5/12; A garden has 2/5 of its area planted with carrots and 1/4 with tomatoes. What fraction of the garden is planted with either carrots or tomatoes if they don't overlap? (2/5 + 1/4) = 13/20; Tom ran 5/6 of a mile and then rested for 1/3 mile. How far did he run in total? (5/6 + 1/3) = 7/6; A recipe needs 2/3 cup of sugar, but you only have 1/2 cup. How much more sugar is required? (2/3 - 1/2) = 1/6; A pizza was cut into 8 slices. Sarah ate 3/8 of the pizza and John ate twice as many slices as Sarah. What fraction of the pizza did John eat? (3/8 * 2) = 3/4; A bookshelf is 3/5 full of novels and 1/10 full of comics. What fraction of the shelf is occupied? (3/5 + 1/10) = 7/10; A pool is filled to 5/8 of its capacity. If 1/4 more water is added, what fraction of the pool will be filled? (5/8 + 1/4) = 7/8; A rope is 7/9 meters long. If you cut off 2/3 meters, how much rope remains? (7/9 - 2/3) = 1/9
+[Pia] I need someone for write-questions, size 8
+[Pia]   YES Asha: trust 48 in write-questions, enough for size 8
+[Pia]   YES Bilal: trust 40 in write-questions, enough for size 8
+[Pia] I pick Asha
+[Network] Pia hired Asha for write-questions, size 8
+[Network] Asha accepted write-questions
+[Asha] writing 8 questions
+[Network] Asha delivered write-questions
+[Pia] I need someone for solve-fractions, size 8
+[Pia]   YES Chitra: trust 48 in solve-fractions, enough for size 8
+[Pia]   YES Dev: trust 40 in solve-fractions, enough for size 8
+[Pia]   NO  Asha Solver: has the same owner as someone already on this job
+[Pia]   NO  Newbie: trust 0 allows jobs up to size 1, this is size 8
+[Pia] I pick Chitra
+[Network] Pia hired Chitra for solve-fractions, size 8
+[Network] Chitra accepted solve-fractions
+[Chitra] solving 8 questions. I can see only the words
+[Network] Chitra delivered solve-fractions
+[Network] the two sides disagree on 1 of 8 questions, so a second Solver must decide
+[Pia] there is no final result yet, so I need another Solver
+[Pia] I need someone for solve-fractions, size 8
+[Pia]   YES Dev: trust 40 in solve-fractions, enough for size 8
+[Pia]   NO  Asha Solver: has the same owner as someone already on this job
+[Pia]   NO  Chitra: has the same owner as someone already on this job
+[Pia]   NO  Newbie: trust 0 allows jobs up to size 1, this is size 8
+[Pia] I pick Dev
+[Network] Pia hired Dev for solve-fractions, size 8
+[Network] Dev accepted solve-fractions
+[Dev] solving 8 questions. I can see only the words
+[Network] Dev delivered solve-fractions
+[Network] checked Chitra's solve-fractions: passed, 0 wrong. Trust 48 -> 56
+[Network] checked Dev's solve-fractions: passed, 0 wrong. Trust 40 -> 40
+[Network] checked Asha's write-questions: honest mistake, 1 wrong. Trust 48 -> 48
+[Pia] try 1 of 3 did not give a good worksheet
+[Pia] I need someone for write-questions, size 8
+[Pia]   YES Bilal: trust 40 in write-questions, enough for size 8
+[Pia]   NO  Asha: has the same owner as someone already on this job
+[Pia] I pick Bilal
+[Network] Pia hired Bilal for write-questions, size 8
+[Network] Bilal accepted write-questions
+[Bilal] writing 8 questions
+[Network] Bilal delivered write-questions
+[Pia] I need someone for solve-fractions, size 8
+[Pia]   YES Asha Solver: trust 56 in solve-fractions, enough for size 8
+[Pia]   YES Chitra: trust 56 in solve-fractions, enough for size 8
+[Pia]   NO  Dev: has the same owner as someone already on this job
+[Pia]   NO  Newbie: trust 0 allows jobs up to size 1, this is size 8
+[Pia] I pick Asha Solver
+[Network] Pia hired Asha Solver for solve-fractions, size 8
+[Network] Asha Solver accepted solve-fractions
+[Asha Solver] solving 8 questions. I can see only the words
+[Asha Solver] my AI model failed: the model answered with error 429
+[Asha Solver] I am not sure, so I hand this job back
+[Network] Asha Solver handed back solve-fractions: not sure
+[Pia] there is no final result yet, so I need another Solver
+[Pia] I need someone for solve-fractions, size 8
+[Pia]   YES Chitra: trust 56 in solve-fractions, enough for size 8
+[Pia]   NO  Asha Solver: has the same owner as someone already on this job
+[Pia]   NO  Dev: has the same owner as someone already on this job
+[Pia]   NO  Newbie: trust 0 allows jobs up to size 1, this is size 8
+[Pia] I pick Chitra
+[Network] Pia hired Chitra for solve-fractions, size 8
+[Network] Chitra accepted solve-fractions
+[Chitra] solving 8 questions. I can see only the words
+[Chitra] my AI model failed: the model answered with error 429
+[Chitra] I am not sure, so I hand this job back
+[Network] Chitra handed back solve-fractions: not sure
+[Pia] there is no final result yet, so I need another Solver
+[Pia] I need someone for solve-fractions, size 8
+[Pia]   NO  Asha Solver: has the same owner as someone already on this job
+[Pia]   NO  Chitra: has the same owner as someone already on this job
+[Pia]   NO  Dev: has the same owner as someone already on this job
+[Pia]   NO  Newbie: trust 0 allows jobs up to size 1, this is size 8
+[Pia] nobody is left for solve-fractions
+[Pia] try 2 of 3 did not give a good worksheet
+[Pia] I need someone for write-questions, size 8
+[Pia]   NO  Asha: has the same owner as someone already on this job
+[Pia]   NO  Bilal: has the same owner as someone already on this job
+[Pia] nobody is left for write-questions
+[Pia] I FAILED: I could not get a worksheet that passes its check
+[Pia] I am not sure, so I hand this job back
+[Network] Pia handed back plan-worksheet: not sure
+
+The worksheet was NOT finished.
+
+---- Trust, counted from signed receipts ----
+  Asha Solver  solve-fractions  trust 56 -> 56, score 92 -> 92, active
+  Pia          plan-worksheet   trust 40 -> 40, score 89 -> 89, active
+  Asha         write-questions  trust 48 -> 48, score 91 -> 91, active
+  Bilal        write-questions  trust 40 -> 40, score 89 -> 89, active
+  Chitra       solve-fractions  trust 48 -> 56, score 91 -> 92, active
+  Dev          solve-fractions  trust 40 -> 40, score 89 -> 89, active
+  Newbie       solve-fractions  trust 0 -> 0, score 0 -> 0, active
+
+Closed all 8 programs.
+Nothing was saved, because the worksheet was not finished.

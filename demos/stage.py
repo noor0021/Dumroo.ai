@@ -119,8 +119,19 @@ class Stage:
         """Ask the running network for its public state."""
         return httpx.get(self.url + "/state", timeout=10).json()
 
+    def save_last_state(self):
+        """The dashboard sets RECEIPTS_LAST_STATE, to show the end after we close."""
+        path = os.environ.get("RECEIPTS_LAST_STATE")
+        if path is None:
+            return
+        try:
+            Path(path).write_text(json.dumps(self.read_state()))
+        except httpx.HTTPError:
+            pass  # the network never started, so there is no state to save
+
     def close(self):
         """Stop the agents first and the network last, then delete the folder."""
+        self.save_last_state()
         for program in reversed(self.programs):
             program.terminate()
         for program in self.programs:

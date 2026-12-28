@@ -23,6 +23,7 @@ pip install -r requirements.txt
 Each command starts its own temporary network on port 8000 and closes it again.
 
 ```
+python run.py dashboard              # everything below as buttons, at http://127.0.0.1:8080
 python run.py demo                   # three agents write and check one worksheet
 python run.py attack impersonation   # copied name, resent message, stolen ID
 python run.py attack fake-reviews    # 100 accounts of one owner post 5 stars
@@ -34,7 +35,8 @@ python run.py discover               # finding partners, with a reason for every
 pytest                               # run the tests
 ```
 
-Stop the network in the middle of a job:
+On the dashboard, **Stop everything** freezes every agent in the middle of its work, and
+each agent has its own **Pause** button. The same from the terminal:
 
 ```
 python run.py demo slow              # terminal 1
@@ -87,6 +89,7 @@ python -c "from network.registry import Registry; from network.customers import 
 | `agents/` | Planner, Writer, Solver and a dishonest Solver, each its own program |
 | `attacks/` | the five attacks and their verdicts |
 | `demos/` | the demos, and the code that starts and closes programs |
+| `dashboard/` | the web page, and the small program that serves it |
 | `tests/` | the tests |
 
 ## Known limits

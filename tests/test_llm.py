@@ -19,7 +19,12 @@ def fake_model(monkeypatch, tmp_path):
             server.requests.append(json.loads(self.rfile.read(length)))
             server.paths.append(self.path)
             server.keys.append(self.headers["Authorization"])
-            self.send_response(server.status)
+            status = server.status
+            if server.busy > 0:
+                server.busy -= 1
+                status = 429
+            self.send_response(status)
+            self.send_header("Retry-After", "7.5")
             self.end_headers()
             body = {"choices": [{"message": {"content": server.reply}}]}
             self.wfile.write(json.dumps(body).encode())
@@ -30,6 +35,7 @@ def fake_model(monkeypatch, tmp_path):
     server = HTTPServer(("127.0.0.1", 0), Handler)
     server.requests, server.paths, server.keys = [], [], []
     server.status = 200
+    server.busy = 0  # answer "too many requests" this many times
     server.reply = "[]"
     threading.Thread(target=server.serve_forever, args=(0.02,), daemon=True).start()
 
@@ -77,6 +83,23 @@ def test_errors_never_show_the_key(fake_model):
         llm.ask("solve", {"questions": []})
     assert "401" in str(error.value)
     assert "secret-key" not in str(error.value)
+
+
+def test_busy_model_is_asked_again_after_waiting(fake_model, monkeypatch):
+    waits = []
+    monkeypatch.setattr(llm.time, "sleep", waits.append)
+    fake_model.busy = 2
+    fake_model.reply = '["ok"]'
+    assert llm.ask("plan", {"brief": "x", "size": 1}) == ["ok"]
+    assert waits == [7.5, 7.5]
+
+
+def test_model_that_stays_busy_is_an_honest_failure(fake_model, monkeypatch):
+    monkeypatch.setattr(llm.time, "sleep", lambda seconds: None)
+    fake_model.busy = 100
+    with pytest.raises(llm.LLMError, match="429"):
+        llm.ask("plan", {"brief": "x", "size": 1})
+    assert len(fake_model.requests) == llm.MAX_WAITS
 
 
 def test_limit_of_30_calls_per_run(fake_model):

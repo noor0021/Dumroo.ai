@@ -7,6 +7,7 @@ import attacks.fake_reviews
 import attacks.impersonation
 import attacks.ring
 import attacks.sleeper
+import dashboard.app
 import demos.control
 import demos.discover
 import demos.identity
@@ -22,6 +23,7 @@ def server():
 
 
 COMMANDS = {
+    "dashboard": dashboard.app.run,
     "demo": demos.worksheet.run,
     "demo slow": demos.worksheet.run_slowly,
     "attack impersonation": attacks.impersonation.run,
