@@ -1,0 +1,123 @@
+"""Starts the network and the agents as separate programs, and always closes them."""
+
+import json
+import os
+import shutil
+import signal
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+import httpx
+
+import llm
+from agents.client import Connection
+from network.customers import mark_verified
+from network.identity import Keys
+from network.registry import Registry, sign_profile
+from network.trust import save_made_up_trust
+
+ROOT = Path(__file__).parent.parent
+
+
+class Stage:
+    """A temporary network. Call close() at the end, even after an error."""
+
+    def __init__(self, port=8000):
+        self.port = port
+        self.url = f"http://127.0.0.1:{port}"
+        self.programs = []
+        if port_is_busy(port):
+            sys.exit(f"Port {port} is busy. Close the other network first.")
+        self.folder = Path(tempfile.mkdtemp(prefix="receipts-"))
+        self.registry = Registry(str(self.folder / "network.db"))
+        signal.signal(signal.SIGTERM, stop_nicely)  # so close() also runs after a kill
+        print(llm.describe_mode())
+
+    # ---- before the start: things only this computer may do ------------------
+
+    def add_agent(self, name, skills, permissions, owner, trust=0):
+        """Make a key and an owner-signed profile. Returns the agent's folder."""
+        folder = self.folder / name.replace(" ", "-")
+        keys = Keys.load_or_create(folder / "agent.key")
+        profile = sign_profile(owner, keys.id, name, skills, permissions)
+        (folder / "profile.json").write_text(json.dumps(profile))
+        if trust > 0:
+            for skill in skills:
+                save_made_up_trust(self.registry.db, keys.id, skill, trust)
+            print(f"  MADE-UP HISTORY for this demo: {name} starts with trust {trust}")
+        return folder
+
+    def add_verified_school(self, name, owner):
+        """A customer that a person has checked. Returns its connection."""
+        folder = self.add_agent(name, [], ["hire"], owner)
+        school = Connection(folder, self.url)
+        mark_verified(self.registry.db, school.keys.id)
+        return school
+
+    # ---- programs ----------------------------------------------------------
+
+    def start_program(self, module, *arguments):
+        """Run one Python program next to this one."""
+        environment = dict(os.environ)
+        environment["LLM_CALLS_FILE"] = str(self.folder / "calls.txt")
+        environment["LLM_SAVE_TO"] = str(self.folder / "recorded.json")
+        command = [sys.executable, "-u", "-m", module]
+        for argument in arguments:
+            command.append(str(argument))
+        # A new session: Ctrl-C reaches only this program, which then closes the others
+        program = subprocess.Popen(
+            command, cwd=ROOT, env=environment, start_new_session=True
+        )
+        self.programs.append(program)
+        return program
+
+    def start_network(self):
+        network = self.start_program(
+            "network.start", self.folder / "network.db", self.port
+        )
+        give_up_at = time.time() + 20
+        while time.time() < give_up_at:
+            if network.poll() is not None:
+                break
+            if port_is_busy(self.port):
+                return
+            time.sleep(0.05)
+        raise RuntimeError("the network did not start")
+
+    def wait_for_agents(self, count):
+        """Wait until this many agents have joined."""
+        give_up_at = time.time() + 30
+        while time.time() < give_up_at:
+            if len(httpx.get(self.url + "/agents").json()) >= count:
+                return
+            time.sleep(0.05)
+        raise RuntimeError("not every agent joined")
+
+    def close(self):
+        """Stop the agents first and the network last, then delete the folder."""
+        for program in reversed(self.programs):
+            program.terminate()
+        for program in self.programs:
+            try:
+                program.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                program.kill()
+                program.wait()
+        self.registry.db.close()
+        shutil.rmtree(self.folder, ignore_errors=True)
+        print(f"\nClosed all {len(self.programs)} programs.")
+
+
+def port_is_busy(port):
+    """True if some program already answers on this port."""
+    with socket.socket() as connection:
+        connection.settimeout(1)
+        return connection.connect_ex(("127.0.0.1", port)) == 0
+
+
+def stop_nicely(number, frame):
+    sys.exit("Stopped.")

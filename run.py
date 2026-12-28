@@ -1,30 +1,34 @@
-"""Everything you can run. Example: python run.py identity"""
+"""Everything you can run. Example: python run.py demo"""
 
 import sys
 
 import demos.discover
 import demos.identity
+import demos.record
+import demos.worksheet
+from network.start import start
 
 
 def server():
     """Start the network at http://127.0.0.1:8000"""
-    import uvicorn
-
-    from network.server import create_app
-
-    uvicorn.run(create_app(), host="127.0.0.1", port=8000)
+    start("receipts.db", 8000)
 
 
 COMMANDS = {
+    "demo": demos.worksheet.run,
     "identity": demos.identity.run,
     "discover": demos.discover.run,
     "server": server,
+    "record": demos.record.run,
 }
 
 
 def main():
     if len(sys.argv) == 2 and sys.argv[1] in COMMANDS:
-        COMMANDS[sys.argv[1]]()
+        try:
+            COMMANDS[sys.argv[1]]()
+        except KeyboardInterrupt:
+            print("Stopped.")
         return
 
     print("Usage: python run.py <command>\n")

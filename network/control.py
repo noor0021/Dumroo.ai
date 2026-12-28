@@ -5,9 +5,10 @@ import time
 
 
 class EventLog:
-    def __init__(self, db, clock=time.time):
+    def __init__(self, db, clock=time.time, show=False):
         self.db = db
         self.clock = clock
+        self.show = show  # True: also print each line on the screen
         self.db.execute(
             """
             CREATE TABLE IF NOT EXISTS events (
@@ -28,6 +29,8 @@ class EventLog:
             (now, agent_id, action, json.dumps(details)),
         )
         self.db.commit()
+        if self.show and "text" in details:
+            print("[Network]", details["text"], flush=True)
 
     def all(self):
         """Read the whole diary, oldest first."""

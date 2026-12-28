@@ -15,6 +15,8 @@ pip install -r requirements.txt
 ## Run
 
 ```
+python run.py demo         # three agents write and check one worksheet for a school
+python run.py discover     # a Planner finds partners, with a reason for every choice
 python run.py identity     # watch the network refuse copied names and forged messages
 python run.py server       # start the network at http://127.0.0.1:8000
 pytest                     # run the tests
@@ -23,8 +25,8 @@ pytest                     # run the tests
 ## Built so far
 
 - [x] Step 1: profiles, keys and signed messages
-- [ ] Step 2: discovery
-- [ ] Step 3: three agents finish one worksheet
+- [x] Step 2: discovery
+- [x] Step 3: three agents finish one worksheet
 - [ ] Step 4: receipts and trust
 - [ ] Step 5: the three attacks
 - [ ] Step 6: human control and dashboard

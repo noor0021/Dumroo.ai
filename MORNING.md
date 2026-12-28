@@ -9,13 +9,45 @@ Raat ka kaam, step by step. Har command ka output asli hai.
 - Purane aur naye code ko same 6503 messages bheje (achhe aur kharab dono). Har baar
   same jawab mila.
 
+### Step B: teen agents ek worksheet banate hain
+- `python run.py demo` -> lagbhag 2 second. School, Pia (Planner), Asha (Writer), Chitra
+  (Solver). 8 sawaal, check pass, sab programs band:
+  ```
+  [Pia]   NO  Asha Solver: has the same owner as someone already on this job
+  [Network] checked Chitra's solve-fractions: passed, 0 wrong
+  [Network] checked Asha's write-questions: passed, 0 wrong
+  Closed all 8 programs.
+  ```
+- `pytest` -> `110 passed`.
+- `python run.py record` asli AI ke replies save karta hai. Maine ise ek nakli local model
+  server ke saath test kiya. **Asli AI ke saath abhi test nahi hua**, kyunki key nahi hai.
+
 ## Kya nahi chalta, aur kya tumhe decide karna hai
 
-(abhi kuch nahi)
+- Asli AI ke saath run: `.env` me LLM_BASE_URL, LLM_API_KEY, LLM_MODEL daalo aur
+  `python run.py record` chalao.
+- **Sample replies ka label.** Plan me likha tha "written by hand, not by an AI". Par
+  replies maine (Claude Code ne) likhe hain, to judges ke saamne wo line jhooth hoti.
+  Isliye file aur screen par likha hai: "samples written by hand in advance, with help from
+  Claude Code. Not saved from a live AI model." `record` chalane ke baad ye line apne aap
+  asli model ke naam me badal jaati hai.
 
 ## Choices I made
 
 - A: `registry.py` 238 lines ka tha, isliye profile wala hissa `network/profile.py` me
   gaya. `from network.registry import sign_profile` pehle jaisa hi chalta hai.
+- B: worksheet ke har job ka size same hai. Network size khud pehle job se leta hai, isliye
+  Planner chhota size bolkar trust limit skip nahi kar sakta.
+- B: pehla job hamesha plan-worksheet hai. Writer aur Solver ko sirf us job ka Planner hire
+  kar sakta hai.
+- B: ek naya result hai: "not confirmed". Iska matlab 0 wrong, par har jawab kisi doosre
+  owner se match nahi hua (jaise teeno alag). Na trust, na penalty. Plan me 0 wrong = passed
+  tha, par tab bina check hua jawab bhi trust kama leta.
+- B: doosra Solver poori worksheet solve karta hai, sirf jhagde wale sawaal nahi. Isliye use
+  pata nahi chalta kis sawaal par jhagda hai, aur usko bhi utna hi trust chahiye.
+- B: agar Solver khud galat nikle to Writer ko dobara nahi likhna padta, sirf naya Solver
+  aata hai. Max 3 Writers, aur har Writer ke liye max 3 Solvers.
+- B: kharab shape wali delivery (jaise "3/4 kg") refuse hoti hai aur dobara bhej sakte ho.
+  Log me jawab kabhi nahi likha jaata.
 
 ## Files

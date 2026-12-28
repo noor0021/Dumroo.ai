@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS used_nonces (
     agent_id TEXT, nonce TEXT, expires INTEGER,
     PRIMARY KEY (agent_id, nonce)
 );
+CREATE TABLE IF NOT EXISTS verified_customers (agent_id TEXT PRIMARY KEY);
 """
 
 # If the agent is already there, update it but keep its owner.
