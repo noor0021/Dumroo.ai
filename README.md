@@ -48,9 +48,10 @@ Everything a person may see is at http://127.0.0.1:8000/state
 
 ### With a real AI
 
-The default is **replay mode**: the agents use saved replies, and the screen says so. The
-samples in `replies/sample.json` were written in advance with help from Claude Code. They
-are not saved from a live model. To use any OpenAI-compatible model, make a `.env` file:
+The default is **replay mode**: the agents use replies saved from a real AI model
+(`replies/recorded.json`), and the screen says so. If that file is missing, they use
+`replies/sample.json`, which was written by hand with help from Claude Code. To ask a
+model yourself, with any OpenAI-compatible API, make a `.env` file:
 
 ```
 LLM_BASE_URL=https://your-provider/v1

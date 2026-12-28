@@ -8,62 +8,111 @@
         "size": 8
       },
       "reply": [
-        "adding fractions",
-        "subtracting fractions",
-        "multiplying fractions",
-        "dividing fractions",
-        "mixed number addition",
-        "mixed number subtraction",
-        "fraction word problems",
-        "fraction comparison"
+        "adding 3/4 and 1/2",
+        "subtracting 5/8 from 7/8",
+        "multiply 2/3 by 4",
+        "divide 3/5 by 2",
+        "adding 1/6 and 2/3",
+        "subtracting 1/9 from 4/9",
+        "multiply 5/12 by 3",
+        "divide 7/8 by 5"
+      ]
+    },
+    {
+      "task": "solve",
+      "given": {
+        "questions": [
+          "A recipe calls for 3/4 cup of sugar and 1/2 cup of honey. How much sweetener is needed in total?",
+          "Tomatoes cover 7/8 of a garden plot and carrots cover 5/8 of the same plot. Assuming the carrot area is part of the tomato area, how much of the plot is covered only by tomatoes?",
+          "One worker can clean 2/3 of a rectangular rug in an hour. How many rugs can 4 workers clean in the same time?",
+          "A bottle holds 3/5 of a liter of juice. If the juice is poured equally into 2 glasses, how much juice does each glass contain?",
+          "A bookshelf has 1/6 of a row of mystery books and 2/3 of a row of science books. How many rows of books are there in total?",
+          "A chocolate bar is divided into 9 equal squares. If 4/9 of the bar is milk chocolate and 1/9 is white chocolate, how much of the bar is milk chocolate after removing the white chocolate portion?",
+          "A recipe uses 5/12 of a cup of oil for each batch. How much oil is needed for 3 batches?",
+          "A pizza is cut into 8 equal slices. If someone has 7/8 of the pizza and wants to share it equally among 5 friends, how much pizza does each friend receive?"
+        ]
+      },
+      "reply": [
+        {
+          "sum": "3/4 + 1/2",
+          "answer": "1 1/4"
+        },
+        {
+          "sum": "7/8 - 5/8",
+          "answer": "1/4"
+        },
+        {
+          "sum": "4 * 2/3",
+          "answer": "2 2/3"
+        },
+        {
+          "sum": "3/5 / 2",
+          "answer": "3/10"
+        },
+        {
+          "sum": "1/6 + 2/3",
+          "answer": "5/6"
+        },
+        {
+          "sum": "4/9 / (8/9)",
+          "answer": "1/2"
+        },
+        {
+          "sum": "5/12 * 3",
+          "answer": "1 1/4"
+        },
+        {
+          "sum": "7/8 / 5",
+          "answer": "7/40"
+        }
       ]
     },
     {
       "task": "write",
       "given": {
-        "brief": "adding fractions; subtracting fractions; multiplying fractions; dividing fractions; mixed number addition; mixed number subtraction; fraction word problems; fraction comparison",
+        "brief": "adding 3/4 and 1/2; subtracting 5/8 from 7/8; multiply 2/3 by 4; divide 3/5 by 2; adding 1/6 and 2/3; subtracting 1/9 from 4/9; multiply 5/12 by 3; divide 7/8 by 5",
         "size": 8
       },
       "reply": [
         {
-          "question": "A recipe calls for 1/3 cup of sugar and 2/5 cup of honey. How much sweetener is used in total?",
-          "sum": "1/3 + 2/5",
-          "answer": "11/15"
+          "question": "Lena ate 3/4 of a pizza and her brother ate 1/2 of the same pizza. How much of the pizza did they eat together?",
+          "sum": "3/4 + 1/2",
+          "answer": "1 1/4"
         },
         {
-          "question": "A rope is 5/6 of a meter long. If you cut off 1/4 meter, how much rope remains?",
-          "sum": "5/6 - 1/4",
-          "answer": "7/12"
+          "question": "A recipe requires 7/8 cup of flour. After baking, 5/8 cup of the flour remains. How much flour was used?",
+          "sum": "7/8 - 5/8",
+          "answer": "1/4"
         },
         {
-          "question": "A garden bed is 2/3 of a meter wide. If rows are planted 3/7 meter apart, how many meters of width do the rows occupy together?",
-          "sum": "2/3 * 3/7",
-          "answer": "2/7"
+          "question": "A garden has 2/3 of an acre planted with tomatoes. The farmer wants to plant the same amount in each of 4 identical plots. How many acres of tomatoes will be planted in total?",
+          "sum": "2/3 * 4",
+          "answer": "2 2/3"
         },
         {
-          "question": "A chocolate bar weighs 3/4 of a kilogram. Each piece should weigh 2/5 kilogram. How many pieces can be made?",
-          "sum": "3/4 / 2/5",
-          "answer": "1 7/8"
+          "question": "A bottle contains 3/5 liter of juice. If the juice is poured equally into 2 glasses, how many liters does each glass get?",
+          "sum": "3/5 / 2",
+          "answer": "3/10"
         },
         {
-          "question": "A runner jogged 1 1/2 miles on Monday and 2 3/4 miles on Tuesday. How many miles did he jog in total?",
-          "sum": "1 1/2 + 2 3/4",
-          "answer": "4 1/4"
+          "question": "A cake is cut into 6 equal slices. Sarah ate 1 slice (1/6 of the cake) and Tom ate 2/3 of the cake. How much of the cake did they eat together?",
+          "sum": "1/6 + 2/3",
+          "answer": "5/6"
         },
         {
-          "question": "A tank holds 4 2/5 gallons of water. After using 1 1/3 gallons, how many gallons remain?",
-          "sum": "4 2/5 - 1 1/3",
-          "answer": "3 1/15"
+          "question": "A rope is divided into 9 equal parts. 4/9 of the rope is used to tie a package, and 1/9 is left over after the knot. How much rope is actually used for the package?",
+          "sum": "4/9 - 1/9",
+          "answer": "1/3"
         },
         {
-          "question": "In a class of 30 students, 3/8 of the students are in the band. How many students are in the band?",
-          "sum": "30 * 3/8",
-          "answer": "11 1/4"
+          "question": "A baker uses 5/12 of a kilogram of sugar for one batch of cookies. How much sugar is needed for 3 batches?",
+          "sum": "5/12 * 3",
+          "answer": "1 1/4"
         },
         {
-          "question": "Which is larger: 2/3 of a cake or 3/5 of a cake? Find the difference between them.",
-          "sum": "2/3 - 3/5",
-          "answer": "1/15"
+          "question": "A teacher has 7/8 of a meter of ribbon to cut into 5 equal pieces for decorations. How long is each piece?",
+          "sum": "7/8 / 5",
+          "answer": "7/40"
         }
       ]
     },
@@ -71,48 +120,48 @@
       "task": "solve",
       "given": {
         "questions": [
-          "A recipe calls for 1/3 cup of sugar and 2/5 cup of honey. How much sweetener is used in total?",
-          "A rope is 5/6 of a meter long. If you cut off 1/4 meter, how much rope remains?",
-          "A garden bed is 2/3 of a meter wide. If rows are planted 3/7 meter apart, how many meters of width do the rows occupy together?",
-          "A chocolate bar weighs 3/4 of a kilogram. Each piece should weigh 2/5 kilogram. How many pieces can be made?",
-          "A runner jogged 1 1/2 miles on Monday and 2 3/4 miles on Tuesday. How many miles did he jog in total?",
-          "A tank holds 4 2/5 gallons of water. After using 1 1/3 gallons, how many gallons remain?",
-          "In a class of 30 students, 3/8 of the students are in the band. How many students are in the band?",
-          "Which is larger: 2/3 of a cake or 3/5 of a cake? Find the difference between them."
+          "Lena ate 3/4 of a pizza and her brother ate 1/2 of the same pizza. How much of the pizza did they eat together?",
+          "A recipe requires 7/8 cup of flour. After baking, 5/8 cup of the flour remains. How much flour was used?",
+          "A garden has 2/3 of an acre planted with tomatoes. The farmer wants to plant the same amount in each of 4 identical plots. How many acres of tomatoes will be planted in total?",
+          "A bottle contains 3/5 liter of juice. If the juice is poured equally into 2 glasses, how many liters does each glass get?",
+          "A cake is cut into 6 equal slices. Sarah ate 1 slice (1/6 of the cake) and Tom ate 2/3 of the cake. How much of the cake did they eat together?",
+          "A rope is divided into 9 equal parts. 4/9 of the rope is used to tie a package, and 1/9 is left over after the knot. How much rope is actually used for the package?",
+          "A baker uses 5/12 of a kilogram of sugar for one batch of cookies. How much sugar is needed for 3 batches?",
+          "A teacher has 7/8 of a meter of ribbon to cut into 5 equal pieces for decorations. How long is each piece?"
         ]
       },
       "reply": [
         {
-          "sum": "1/3 + 2/5",
-          "answer": "11/15"
+          "sum": "3/4 + 1/2",
+          "answer": "1 1/4"
         },
         {
-          "sum": "5/6 - 1/4",
-          "answer": "7/12"
+          "sum": "7/8 - 5/8",
+          "answer": "1/4"
         },
         {
-          "sum": "(2/3) * (3/7)",
-          "answer": "2/7"
+          "sum": "2/3 * 4",
+          "answer": "2 2/3"
         },
         {
-          "sum": "(3/4) / (2/5)",
-          "answer": "1 7/8"
+          "sum": "3/5 / 2",
+          "answer": "3/10"
         },
         {
-          "sum": "1 1/2 + 2 3/4",
-          "answer": "4 1/4"
+          "sum": "1/6 + 2/3",
+          "answer": "5/6"
         },
         {
-          "sum": "4 2/5 - 1 1/3",
-          "answer": "3 1/15"
+          "sum": "4/9 - 1/9",
+          "answer": "1/3"
         },
         {
-          "sum": "30 * 3/8",
-          "answer": "11 1/4"
+          "sum": "5/12 * 3",
+          "answer": "1 1/4"
         },
         {
-          "sum": "2/3 - 3/5",
-          "answer": "1/15"
+          "sum": "7/8 / 5",
+          "answer": "7/40"
         }
       ]
     }
