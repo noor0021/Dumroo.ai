@@ -47,13 +47,7 @@ def run(port=8000, when_finished=None):
     stage = Stage(port)
     try:
         school, programs = add_cast(stage)
-        stage.start_network()
-        for module, folder in programs:
-            stage.start_program(module, folder, stage.url)
-        school.join()
-        stage.wait_for_agents(len(programs) + 1)
-        print(f"\n{len(programs)} agent programs are running, each with its own key.\n")
-
+        stage.start_everything(school, programs)
         before = stage.read_state()
         job = order_worksheet(school, BRIEF, SIZE)
         questions = get_questions(school, job)

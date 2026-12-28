@@ -38,7 +38,6 @@ class Stage:
         network_keys = Keys.load_or_create(KEYS_FOLDER / "network.key", "network")
         self.receipts = Receipts(self.registry.db, network_keys)
         signal.signal(signal.SIGTERM, stop_nicely)  # so close() also runs after a kill
-        print(llm.describe_mode())
 
     # ---- before the start: things only this computer may do ------------------
 
@@ -81,9 +80,22 @@ class Stage:
         self.programs.append(program)
         return program
 
-    def start_network(self):
+    def start_everything(self, school, programs):
+        """Start the network, then every agent, and wait until all have joined."""
+        print(llm.describe_mode())
+        self.start_network()
+        for module, folder in programs:
+            self.start_program(module, folder, self.url)
+        school.join()
+        self.wait_for_agents(len(programs) + 1)
+        print(f"\n{len(programs)} agent programs are running, each with its own key.\n")
+
+    def start_network(self, show_diary=True):
+        mode = "quiet"
+        if show_diary:
+            mode = "show"
         network = self.start_program(
-            "network.start", self.folder / "network.db", self.port, KEYS_FOLDER
+            "network.start", self.folder / "network.db", self.port, KEYS_FOLDER, mode
         )
         give_up_at = time.time() + 20
         while time.time() < give_up_at:

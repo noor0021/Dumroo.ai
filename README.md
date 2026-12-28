@@ -16,6 +16,9 @@ pip install -r requirements.txt
 
 ```
 python run.py demo         # three agents write and check one worksheet for a school
+python run.py attack impersonation
+python run.py attack fake-reviews
+python run.py attack bad-work
 python run.py discover     # a Planner finds partners, with a reason for every choice
 python run.py identity     # watch the network refuse copied names and forged messages
 python run.py server       # start the network at http://127.0.0.1:8000
@@ -28,7 +31,7 @@ pytest                     # run the tests
 - [x] Step 2: discovery
 - [x] Step 3: three agents finish one worksheet
 - [x] Step 4: receipts and trust
-- [ ] Step 5: the three attacks
+- [x] Step 5: the three attacks
 - [ ] Step 6: human control and dashboard
 
 ## Known limits

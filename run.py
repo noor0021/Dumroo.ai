@@ -2,6 +2,9 @@
 
 import sys
 
+import attacks.bad_work
+import attacks.fake_reviews
+import attacks.impersonation
 import demos.discover
 import demos.identity
 import demos.record
@@ -17,6 +20,9 @@ def server():
 
 COMMANDS = {
     "demo": demos.worksheet.run,
+    "attack impersonation": attacks.impersonation.run,
+    "attack fake-reviews": attacks.fake_reviews.run,
+    "attack bad-work": attacks.bad_work.run,
     "identity": demos.identity.run,
     "discover": demos.discover.run,
     "server": server,
@@ -25,17 +31,17 @@ COMMANDS = {
 
 
 def main():
-    if len(sys.argv) == 2 and sys.argv[1] in COMMANDS:
-        try:
-            COMMANDS[sys.argv[1]]()
-        except KeyboardInterrupt:
-            print("Stopped.")
-        return
+    command = " ".join(sys.argv[1:])
+    if command not in COMMANDS:
+        print("Usage: python run.py <command>\n")
+        for name in COMMANDS:
+            print(f"  {name:22} {COMMANDS[name].__doc__}")
+        sys.exit(1)
 
-    print("Usage: python run.py <command>\n")
-    for name in COMMANDS:
-        print(f"  {name:10} {COMMANDS[name].__doc__}")
-    sys.exit(1)
+    try:
+        COMMANDS[command]()
+    except KeyboardInterrupt:
+        print("Stopped.")
 
 
 if __name__ == "__main__":

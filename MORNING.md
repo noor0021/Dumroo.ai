@@ -31,6 +31,17 @@ Raat ka kaam, step by step. Har command ka output asli hai.
 - `pytest` -> `139 passed`.
 - Database me receipt badal do to signature fail hota hai aur wo receipt count nahi hoti.
 
+### Step D: teen attacks
+- `python run.py attack impersonation` -> `Shady: trust 40 -> 40, score 89 -> 0, active ->
+  suspended`, `Chitra: trust 48 -> 48`, `RESULT: SURVIVED`
+- `python run.py attack fake-reviews` -> `100 of 100 were refused`, `Shady: trust 40 -> 20`,
+  `RESULT: SURVIVED`
+- `python run.py attack bad-work` -> `Shady: trust 64 -> 32`, worksheet phir bhi bani,
+  `RESULT: SURVIVED`
+- `pytest` -> `143 passed`.
+- Verdict hard-coded nahi hai. Har attack ek list banata hai "kya sach hona chahiye", aur
+  network ke `/state` se check karta hai. Ek bhi NO ho to `GOT THROUGH` likha aata hai.
+
 ## Kya nahi chalta, aur kya tumhe decide karna hai
 
 - Asli AI ke saath run: `.env` me LLM_BASE_URL, LLM_API_KEY, LLM_MODEL daalo aur
@@ -67,5 +78,7 @@ Raat ka kaam, step by step. Har command ka output asli hai.
   aadha hota hai, par har naya fake account turant suspend hota hai.
 - C: fake review ki saza tabhi milti hai jab owner same ho. Warna koi bhi dushman ko fasa
   sakta tha.
+- D: attacks ka code `attacks/` folder me hai. Bad Solver ek alag program hai
+  (`agents/bad_solver.py`), taaki honest Solver ka code saaf rahe.
 
 ## Files
