@@ -20,14 +20,26 @@ class Connection:
         self.profile = json.loads((Path(folder) / "profile.json").read_text())
         self.name = self.profile["profile"]["name"]
         self.url = url
+        self.waiting = False
 
     def join(self):
         return self.send("/agents", "register", self.profile)
 
     def send(self, path, action, body):
-        """Sign a request, send it and return the answer."""
-        message = sign_message(self.keys, action, body)
-        return read_answer(httpx.post(self.url + path, json=message, timeout=10))
+        """Sign a request, send it and return the answer.
+
+        503 means a human stopped the network or paused me. Then wait and try again.
+        """
+        while True:
+            message = sign_message(self.keys, action, body)
+            answer = httpx.post(self.url + path, json=message, timeout=10)
+            if answer.status_code != 503:
+                self.waiting = False
+                return read_answer(answer)
+            if not self.waiting:
+                self.say(f"{answer.json()['refused']}, so I wait")
+                self.waiting = True
+            time.sleep(0.3)
 
     def get(self, path):
         """Public pages need no signature."""

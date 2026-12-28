@@ -3,7 +3,7 @@
 from network.trust import get_score
 
 
-def build_state(registry, jobs, receipts, reputation, reviews, diary):
+def build_state(registry, jobs, receipts, reputation, reviews, diary, control):
     agents = []
     for agent in registry.all():
         agents.append(show_agent(agent, reputation, reviews))
@@ -13,6 +13,7 @@ def build_state(registry, jobs, receipts, reputation, reviews, diary):
         job_views.append(jobs.public_view(job))  # hides work that is not checked yet
 
     return {
+        "stopped": control.is_stopped(),
         "agents": agents,
         "jobs": job_views,
         "receipts": receipts.all(),
@@ -31,6 +32,8 @@ def show_agent(agent, reputation, reviews):
         skills.append({"skill": skill, "trust": trust, "score": score})
 
     status = "active"
+    if agent["paused"]:
+        status = "paused"
     if agent["suspended_because"]:
         status = "suspended"
     return {

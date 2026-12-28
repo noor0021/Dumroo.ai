@@ -1,5 +1,6 @@
 """The loop every hired agent runs: join, wait for a job, do it, deliver it."""
 
+import os
 import sys
 import time
 
@@ -30,6 +31,9 @@ def handle(connection, job, do_job):
     """Accept one job, then deliver it or hand it back."""
     this_job = {"job_id": job["job_id"]}
     connection.send("/jobs/accept", "accept", this_job)
+
+    # "demo slow" sets this, so a person has time to press stop in the middle
+    time.sleep(float(os.environ.get("RECEIPTS_DELAY", "0")))
 
     work = None
     try:

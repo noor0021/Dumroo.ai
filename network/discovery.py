@@ -13,6 +13,8 @@ def why_not(agent, trust, size, asker_id, avoid_owners):
         return "is the one asking"
     if agent["suspended_because"]:
         return "is suspended: " + agent["suspended_because"]
+    if agent.get("paused"):
+        return "is paused by a human"
     if "work" not in agent["permissions"]:
         return "is not allowed to take work"
     if agent["owner_id"] in avoid_owners:

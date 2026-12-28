@@ -16,7 +16,16 @@ class TestNetwork:
         self.registry = Registry()
         network_keys = Keys(prefix="network")
         self.receipts = Receipts(self.registry.db, network_keys)
-        self.client = TestClient(create_app(self.registry, network_keys))
+        self.token = "the-secret-token"
+        self.client = TestClient(create_app(self.registry, network_keys, self.token))
+
+    def press(self, action, agent=None):
+        """A human presses a button."""
+        body = {"token": self.token, "action": action}
+        if agent:
+            body["agent_id"] = agent.id
+        answer = self.client.post("/control", json=body)
+        assert answer.status_code == 200, answer.text
 
     def trust_of(self, agent, skill):
         """The trust everyone can see on /state."""

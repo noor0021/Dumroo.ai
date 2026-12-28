@@ -1,5 +1,7 @@
 """Demo: three agents finish one worksheet for a school."""
 
+import os
+
 from agents.school import (
     get_questions,
     leave_review,
@@ -40,6 +42,13 @@ def add_cast(stage):
         ("agents.solver", newbie),
     ]
     return school, programs
+
+
+def run_slowly():
+    """The same demo, but slow enough to press stop or pause in the middle"""
+    os.environ["RECEIPTS_DELAY"] = "6"
+    print("Slow demo. In another terminal: python run.py stop, then python run.py start")
+    return run()
 
 
 def run(port=8000, when_finished=None):

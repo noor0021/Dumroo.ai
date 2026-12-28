@@ -42,6 +42,19 @@ Raat ka kaam, step by step. Har command ka output asli hai.
 - Verdict hard-coded nahi hai. Har attack ek list banata hai "kya sach hona chahiye", aur
   network ke `/state` se check karta hai. Ek bhi NO ho to `GOT THROUGH` likha aata hai.
 
+### Step E: human control
+- Terminal 1: `python run.py demo slow` (lagbhag 25 second). Terminal 2: `python run.py stop`,
+  phir `python run.py start`. Asli output:
+  ```
+  [Network] a human STOPPED the network
+  [Asha] a human stopped the network, so I wait
+  [Network] a human started the network again
+  [Network] Asha delivered write-questions
+  ```
+- `python run.py pause Dev` -> `Done: pause Dev`, `python run.py resume Dev` bhi.
+- `GET http://127.0.0.1:8000/state` me web page ke liye sab kuch hai.
+- `pytest` -> `156 passed`.
+
 ## Kya nahi chalta, aur kya tumhe decide karna hai
 
 - Asli AI ke saath run: `.env` me LLM_BASE_URL, LLM_API_KEY, LLM_MODEL daalo aur
@@ -80,5 +93,10 @@ Raat ka kaam, step by step. Har command ka output asli hai.
   sakta tha.
 - D: attacks ka code `attacks/` folder me hai. Bad Solver ek alag program hai
   (`agents/bad_solver.py`), taaki honest Solver ka code saaf rahe.
+- E: ek extra command banaya: `demo slow`. Normal demo 2 second ka hai, usme stop dabane ka
+  time hi nahi milta.
+- E: stop ya pause par agents band nahi hote, wait karte hain. Start ke baad kaam wahin se
+  chalta hai. Server restart karne par bhi network stopped rehta hai.
+- E: stop ke dauraan log aur `/state` padh sakte ho, bas koi action nahi hota.
 
 ## Files

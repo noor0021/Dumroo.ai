@@ -32,6 +32,7 @@ CREATE TABLE IF NOT EXISTS used_nonces (
     PRIMARY KEY (agent_id, nonce)
 );
 CREATE TABLE IF NOT EXISTS verified_customers (agent_id TEXT PRIMARY KEY);
+CREATE TABLE IF NOT EXISTS paused (agent_id TEXT PRIMARY KEY);
 """
 
 # If the agent is already there, update it but keep its owner.
@@ -167,6 +168,17 @@ class Registry:
                 "INSERT OR IGNORE INTO suspensions VALUES (?, ?)", (agent_id, reason)
             )
 
+    def set_paused(self, agent_id, paused):
+        """A pause is a human's choice, not a punishment. It can be taken back."""
+        with self.db:
+            self.db.execute("DELETE FROM paused WHERE agent_id = ?", (agent_id,))
+            if paused:
+                self.db.execute("INSERT INTO paused VALUES (?)", (agent_id,))
+
+    def _is_paused(self, agent_id):
+        rows = self.db.execute("SELECT * FROM paused WHERE agent_id = ?", (agent_id,))
+        return rows.fetchone() is not None
+
     def _suspension(self, agent_id):
         """Why this ID is suspended, or None. Works for IDs that never joined."""
         rows = self.db.execute(
@@ -180,6 +192,7 @@ class Registry:
     def _to_agent(self, row):
         agent = dict(row)
         agent["suspended_because"] = self._suspension(agent["agent_id"])
+        agent["paused"] = self._is_paused(agent["agent_id"])
         agent["skills"] = json.loads(agent["skills"])
         agent["permissions"] = json.loads(agent["permissions"])
         return agent
