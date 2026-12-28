@@ -5,3 +5,6 @@
 __pycache__/
 .pytest_cache/
 .DS_Store
+
+keys/
+.claude/settings.local.json
